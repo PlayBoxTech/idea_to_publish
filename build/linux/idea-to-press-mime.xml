@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The .itp file type, so file managers show books with the app's icon
+     and open them in Idea to Press. Installed by install.sh. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-idea-to-press">
+    <comment>Idea to Press book</comment>
+    <sub-class-of type="application/vnd.sqlite3"/>
+    <generic-icon name="application-x-idea-to-press"/>
+    <glob pattern="*.itp" weight="80"/>
+  </mime-type>
+</mime-info>

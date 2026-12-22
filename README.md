@@ -1,0 +1,89 @@
+# Idea to Press
+
+**Write your book, then publish it — in one app.**
+
+Idea to Press is a cross-platform app for writing and publishing books, in the spirit of Scrivener and Vellum. You write in parts, chapters and scenes, format the text the way you would in Word, and export a finished ePub ready for the stores.
+
+> **Status: 0.1.0 alpha.** This is the first version meant for authors outside the project. It works and is used on real books, but expect rough edges. Keep backups (the app makes them for you).
+
+Runs on **Windows** and **Linux**. A **macOS** build works too (tried on an Intel Mac) but is less tested.
+
+## Features
+
+### Writing
+- **Parts, chapters and scenes** in a sidebar tree. Drag them around, rename them, open and close parts and chapters, and see word counts that add up to the whole book.
+- **A Word-like editor.** Scenes are stored as Markdown, but you never have to see it. Bold, italic, centred and right-aligned text, quotes, lists and footnotes all come from a toolbar and the usual shortcuts (Ctrl+B, Ctrl+I, Ctrl+E…). If you like Markdown, you can show the marks always or only where the cursor is.
+- **Split scene here** turns the rest of a scene into a new one (Ctrl+Enter), and Undo joins them back.
+- **Make It a Part / Make It a Chapter** reshapes the book's outline, like promoting a heading in Word.
+- **Character fonts:** give a character's speech its own font (a dragon, an alien…). The fonts are kept inside the book and go into the ePub.
+- **Notes** on any scene, chapter, part or the whole book. Notes never end up in the book text or the export.
+- **Front Matter and Back Matter:** a title page, copyright page, dedication, acknowledgements, About the Author… written in the same editor.
+- **Pictures** show in the editor right where they sit in the text.
+
+### Never lose text
+- Every change is saved as you type. There is no Save button to forget.
+- **Scene versions:** when you leave a scene after changing it, its earlier text is kept. You can look at an old version, compare it with the scene now, or restore it.
+- **Automatic backups** to a folder of your choice, on a schedule and when the book is closed. Restoring opens a backup as a copy and never overwrites your book.
+
+### Import
+- **Word (.docx)** and **OpenDocument (.odt, LibreOffice)**: chapters and scenes are found from headings and scene breaks, keeping bold, italic, alignment, footnotes and pictures. You see a preview of what will be imported before the book is made.
+
+### Publish
+- **ePub 3.3 export** with a cover, ISBN, contents page, footnotes (pop-up or endnotes), front and back matter, pictures and embedded character fonts. Draft2Digital's upload check (epubcheck) passes it.
+
+### And
+- Light and dark themes that follow your system, or stay fixed.
+- App Options for every book, and Book Options to change a setting for one book only.
+- A short setup wizard on first run.
+- Each book is a single `.itp` file you can copy, back up or email like any document.
+
+## Planned
+
+Spell checking, then a Story Bible (an Obsidian-compatible folder of characters and places shared across a series), temporary names with book-wide search and replace, more imports (Scrivener 3, novelWriter, Markdown), LaTeX and PDF export, and later a plotting board.
+
+## Building from source
+
+You need:
+- [Go](https://go.dev/) 1.26 or newer
+- [Node.js](https://nodejs.org/) 20 or newer, with npm
+- The Wails v2 CLI: `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3`
+- **Windows:** the WebView2 runtime (already part of Windows 10 and 11)
+- **Linux:** GTK 3 and WebKitGTK 4.1 development packages (for example `libgtk-3-dev libwebkit2gtk-4.1-dev` on Debian/Ubuntu)
+- **macOS:** the Xcode Command Line Tools (`xcode-select --install`)
+
+`wails doctor` checks that everything is in place.
+
+```sh
+cd frontend && npm install && cd ..
+go test ./...
+
+# Windows and macOS
+wails build
+
+# Linux
+wails build -tags webkit2_41
+```
+
+The program is put in `build/bin/`. Plain `go build` does not work: the frontend has to be built first, and Wails' build tags are needed.
+
+### Installing
+
+- **Windows:** `wails build -nsis` also makes an installer (needs [NSIS](https://nsis.sourceforge.io/)). It adds Start menu shortcuts and lets `.itp` books open with a double-click.
+- **Linux:** after building, `build/linux/install.sh` installs the program, its menu entry and icon for your user, and registers `.itp` books. `build/linux/install.sh uninstall` removes them; your books, settings and backups stay.
+- **macOS:** the app isn't signed, so the first time macOS will refuse to open it. Open it from System Settings → Privacy & Security → Open Anyway.
+
+### Developing
+
+`wails dev` (add `-tags webkit2_41` on Linux) runs the app with live reload, and also serves it at http://localhost:34115 for a browser.
+
+The code is Go on the back end (`internal/store` for the book file, `internal/importer`, `internal/epub`, `internal/backup`…) and Svelte 5 with CodeMirror 6 for the interface (`frontend/src`). The book file is a SQLite database read with the pure-Go `modernc.org/sqlite` driver, so no C compiler is needed for it.
+
+## Licence
+
+Idea to Press is free software, licensed under the [GNU General Public License v3.0](LICENSE): you may use, study, share and change it, and anyone who passes on a changed version must share its source under the same licence. The books you write with it are yours and are not covered by this licence.
+
+Copyright © 2026 Chris Moody.
+
+## Credits
+
+Built with [Wails](https://wails.io/), [Svelte](https://svelte.dev/), [CodeMirror](https://codemirror.net/), [goldmark](https://github.com/yuin/goldmark) and [modernc.org/sqlite](https://gitlab.com/cznic/sqlite). Icons by [Font Awesome](https://fontawesome.com/) (CC BY 4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

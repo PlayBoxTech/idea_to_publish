@@ -1,0 +1,19 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "ideatopress",
+  "outputfilename": "idea-to-press",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "",
+    "email": ""
+  },
+  "info": {
+    "productName": "Idea to Press",
+    "productVersion": "0.1.0",
+    "copyright": "Copyright © 2026 Chris Moody. Licensed under the GNU GPL v3.",
+    "comments": "0.1.0 alpha"
+  }
+}

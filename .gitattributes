@@ -1,0 +1,24 @@
+# Keep LF line endings in the repository and in every checkout, on Windows too.
+# Wails writes its generated files (frontend/wailsjs, go.mod, package.json.md5)
+# with LF, so CRLF checkouts showed them as changed after every build.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.exe binary
+*.itp binary
+*.sqlite binary
+*.db binary

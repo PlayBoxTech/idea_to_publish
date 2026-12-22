@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Idea to Press
+GenericName=Book Writing
+Comment=Write your book in parts, chapters and scenes
+Exec=idea-to-press %f
+Icon=idea-to-press
+Terminal=false
+Categories=Office;WordProcessor;
+Keywords=book;novel;writing;manuscript;author;
+MimeType=application/x-idea-to-press;
+StartupNotify=true
+StartupWMClass=idea-to-press

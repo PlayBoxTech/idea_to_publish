@@ -1,0 +1,8 @@
+build/bin
+node_modules
+frontend/dist/*
+!frontend/dist/.keep
+
+# Written by `wails build -nsis` on every installer build.
+build/windows/installer/wails_tools.nsh
+build/windows/installer/tmp/

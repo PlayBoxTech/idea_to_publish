@@ -1,0 +1,24 @@
+/* Dark theme: colours only. Layout lives in src/style.css. */
+:root {
+  color-scheme: dark;
+  --bg: #1e1e20;
+  --panel: #26262a;
+  --panel-2: #2e2e33;
+  --border: #3a3a40;
+  --text: #e6e2dc;
+  --text-dim: #9a958e;
+  --accent: #d98a5f;
+  --accent-text: #1e1e20;
+  --select: #3d3430;
+  --hover: #303035;
+  --danger: #f2756a;
+  --editor-bg: #1a1a1c;
+  --editor-text: #e6e2dc;
+  --editor-caret: #d98a5f;
+  --editor-selection: #4a3a30;
+  --md-heading: #f0b48c;
+  --md-mark: #6e6a64;
+  --md-link: #8ab8e6;
+  --md-quote: #a9bc8e;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
