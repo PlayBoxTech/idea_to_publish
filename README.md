@@ -8,6 +8,14 @@ Idea to Press is a cross-platform app for writing and publishing books, in the s
 
 Runs on **Windows** and **Linux**. A **macOS** build works too (tried on an Intel Mac) but is less tested.
 
+## Download
+
+**[Download Idea to Press 0.1.0 alpha for Windows](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.0)** (64-bit Windows 10 or 11, Intel or AMD). On that page, under Assets, choose `ideatopress-amd64-installer.exe` and run it.
+
+The installer isn't signed yet, so Windows SmartScreen may warn about an unknown publisher. Choose **More info**, then **Run anyway**.
+
+For Linux and macOS there is no ready-made download yet: see [Building from source](#building-from-source). All versions are on the [Releases page](https://github.com/PlayBoxTech/idea_to_publish/releases).
+
 ## Features
 
 ### Writing
