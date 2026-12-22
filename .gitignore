@@ -6,3 +6,6 @@ frontend/dist/*
 # Written by `wails build -nsis` on every installer build.
 build/windows/installer/wails_tools.nsh
 build/windows/installer/tmp/
+
+# Private notes for Claude Code.
+CLAUDE.local.md
