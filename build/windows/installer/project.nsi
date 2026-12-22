@@ -138,7 +138,9 @@ Section "uninstall"
 
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
 
-    RMDir /r $INSTDIR
+    # Only what the installer put there: it may have been installed into a
+    # folder that holds other files, so never RMDir /r it.
+    Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
 
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
@@ -148,4 +150,6 @@ Section "uninstall"
     !insertmacro itp.unassociate
 
     !insertmacro wails.deleteUninstaller
+
+    RMDir "$INSTDIR" # Only removed if it is empty
 SectionEnd
