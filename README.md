@@ -1,3 +1,5 @@
+<p align="center"><img src="build/appicon.png" alt="Idea to Press icon" width="160"></p>
+
 # Idea to Press
 
 **Write your book, then publish it — in one app.**
@@ -14,7 +16,15 @@ Runs on **Windows** and **Linux**. A **macOS** build works too (tried on an Inte
 
 The installer isn't signed yet, so Windows SmartScreen may warn about an unknown publisher. Choose **More info**, then **Run anyway**.
 
-For Linux and macOS there is no ready-made download yet: see [Building from source](#building-from-source). All versions are on the [Releases page](https://github.com/PlayBoxTech/idea_to_publish/releases).
+**[Download Idea to Press 0.1.0 alpha for Linux](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.0)** (64-bit Intel or AMD; Ubuntu 22.04, Debian 12, Fedora 36 or newer, or any Linux from 2022 on). Under Assets, choose `idea-to-press-0.1.0-linux-amd64.tar.gz`, unpack it, open a terminal in the unpacked folder and run:
+
+```sh
+./install.sh
+```
+
+It installs Idea to Press for your user (no password needed), adds it to your app launcher under Office, and makes `.itp` books open in it with a double-click. Idea to Press needs WebKitGTK 4.1: if it isn't installed, `install.sh` says so and gives the command for your Linux to add it. `./install.sh uninstall` removes the app again; your books, settings and backups stay.
+
+For macOS there is no ready-made download yet: see [Building from source](#building-from-source). All versions are on the [Releases page](https://github.com/PlayBoxTech/idea_to_publish/releases).
 
 ## Features
 
@@ -77,7 +87,7 @@ The program is put in `build/bin/`. Plain `go build` does not work: the frontend
 ### Installing
 
 - **Windows:** `wails build -nsis` also makes an installer (needs [NSIS](https://nsis.sourceforge.io/)). It adds Start menu shortcuts and lets `.itp` books open with a double-click.
-- **Linux:** after building, `build/linux/install.sh` installs the program, its menu entry and icon for your user, and registers `.itp` books. `build/linux/install.sh uninstall` removes them; your books, settings and backups stay.
+- **Linux:** after building, `build/linux/install.sh` installs the program, its menu entry and icon for your user, and registers `.itp` books. `build/linux/install.sh uninstall` removes them; your books, settings and backups stay. `build/linux/package.sh` makes the Linux download (a `.tar.gz` in `build/bin`).
 - **macOS:** the app isn't signed, so the first time macOS will refuse to open it. Open it from System Settings → Privacy & Security → Open Anyway.
 
 ### Developing
