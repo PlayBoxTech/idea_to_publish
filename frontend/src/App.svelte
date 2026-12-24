@@ -10,6 +10,7 @@
   } from '../wailsjs/go/main/App'
   import { applyTextStyles, fontCss, loadFont } from './lib/charstyles.js'
   import ExportEpub from './lib/ExportEpub.svelte'
+  import SpellCheck from './lib/SpellCheck.svelte'
   import Notes from './lib/Notes.svelte'
   import { tick, untrack } from 'svelte'
   import appIcon from './assets/appicon.png' // the 1024 px app icon
@@ -41,6 +42,7 @@
   let confirmDelete = $state(null) // node waiting for delete confirmation
   let confirmPromote = $state(null) // chapter with scenes waiting to become a part
   let exportEpubOpen = $state(false) // Publish → Export ePub…
+  let spellFor = $state('') // the book Tools → Check Spelling is open for ('' = closed)
   let recent = $state([]) // [{ path, title, opened, exists }], newest first
   let appOptions = $state({}) // App Options by name, e.g. { 'author.name': 'Jane' }
   let optionsDialog = $state(null) // a copy of appOptions while App Options is open
@@ -558,9 +560,32 @@
     appOptions: openAppOptions,
     bookOptions: openBookOptions,
     exportEpub: () => book && (exportEpubOpen = true),
+    checkSpelling,
     backupNow,
     restoreBackup,
   }
+  // Tools → Check Spelling (F7). Open already: it stays as it is. It
+  // closes when the book is closed or another is opened.
+  let spellBook = ''
+  $effect(() => {
+    const p = book ? book.path : ''
+    if (p !== spellBook) {
+      spellBook = p
+      spellFor = ''
+    }
+  })
+  function checkSpelling() {
+    if (book && !document.querySelector('.backdrop')) spellFor = book.path
+  }
+  // F7 is also caught here, for when the focus is somewhere the menu's
+  // shortcut doesn't reach; opening twice does nothing.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'F7' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) {
+      e.preventDefault()
+      checkSpelling()
+    }
+  })
+
   // On Windows the Options menu only shows "Ctrl+," in its label (see
   // menu.go), so the key is caught here. Elsewhere the menu handles it.
   if (navigator.userAgent.includes('Windows')) {
@@ -1314,6 +1339,11 @@
 
 {#if contextMenu}
   <ContextMenu {...contextMenu} onclose={() => (contextMenu = null)} />
+{/if}
+
+{#if book && spellFor === book.path}
+  <SpellCheck {tree} bookPath={book.path} {selectedId} onerror={fail} onclose={() => (spellFor = '')}
+    open={(id) => { keepFocusFor(id); selectedId = id }} />
 {/if}
 
 {#if exportEpubOpen && book}

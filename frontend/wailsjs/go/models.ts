@@ -307,6 +307,20 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class SpellingWords {
+	    personal: string[];
+	    book: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new SpellingWords(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.personal = source["personal"];
+	        this.book = source["book"];
+	    }
+	}
 
 }
 

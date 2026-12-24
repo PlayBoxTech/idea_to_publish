@@ -10,6 +10,10 @@ export function AddNode(arg1, arg2, arg3) {
   return window['go']['main']['App']['AddNode'](arg1, arg2, arg3);
 }
 
+export function AddSpellingWord(arg1, arg2) {
+  return window['go']['main']['App']['AddSpellingWord'](arg1, arg2);
+}
+
 export function AppOptions() {
   return window['go']['main']['App']['AppOptions']();
 }
@@ -182,6 +186,10 @@ export function SaveScene(arg1, arg2) {
   return window['go']['main']['App']['SaveScene'](arg1, arg2);
 }
 
+export function SceneText(arg1) {
+  return window['go']['main']['App']['SceneText'](arg1);
+}
+
 export function SceneVersion(arg1) {
   return window['go']['main']['App']['SceneVersion'](arg1);
 }
@@ -220,6 +228,10 @@ export function SetTextStyles(arg1) {
 
 export function SetVersionNote(arg1, arg2) {
   return window['go']['main']['App']['SetVersionNote'](arg1, arg2);
+}
+
+export function SpellingWords() {
+  return window['go']['main']['App']['SpellingWords']();
 }
 
 export function SplitScene(arg1, arg2, arg3) {

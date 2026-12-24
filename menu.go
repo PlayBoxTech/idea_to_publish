@@ -26,6 +26,8 @@ const (
 	cmdBookOptions = "bookOptions"
 
 	cmdExportEpub = "exportEpub"
+
+	cmdCheckSpelling = "checkSpelling"
 )
 
 // buildMenu makes the application menu. Items that need an open book are
@@ -78,6 +80,10 @@ func (a *App) buildMenu() *menu.Menu {
 	} else {
 		a.addEditMenu(m)
 	}
+
+	// Tools: Check Spelling now (more later: Dictionaries…, search).
+	tools := m.AddSubmenu("Tools")
+	a.bookItems = append(a.bookItems, tools.AddText("Check Spelling…", keys.Key("f7"), send(cmdCheckSpelling)))
 
 	// Publish: the exports (ePub now; LaTeX and PDF later).
 	publish := m.AddSubmenu("Publish")

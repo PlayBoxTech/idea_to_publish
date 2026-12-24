@@ -68,3 +68,46 @@ export function onEditChanged(fn) {
 export function editChanged() {
   editListener?.()
 }
+
+// Check Spelling works on the open scene through the editor, so its
+// changes are ordinary edits (Ctrl+Z takes them back, versions and
+// autosave work as usual). The editor registers:
+//   id()                 the scene or page it shows (0 while loading)
+//   text()               its Markdown
+//   mark()               where the highlighted word is now, or null
+//   cursor()             where the cursor (or the selection's start) is
+//   show(from, to)       highlight and select a word, scrolled into view
+//   replace(from, to, s) change text (one undo step)
+//   clear()              take the highlight away
+let spellApi = null
+const loadWaiters = new Set()
+
+export function registerSpell(api) {
+  spellApi = api
+  return () => { if (spellApi === api) spellApi = null }
+}
+
+export function spellEditor() {
+  return spellApi
+}
+
+// sceneLoaded is called by the editor once scene id is ready.
+export function sceneLoaded(id) {
+  for (const w of [...loadWaiters]) w(id)
+}
+
+// waitForScene resolves true once the editor shows scene id, or false
+// after a few seconds (it couldn't be opened).
+export function waitForScene(id, ms = 5000) {
+  if (spellApi && spellApi.id() === id) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const done = (ok) => {
+      loadWaiters.delete(w)
+      clearTimeout(t)
+      resolve(ok)
+    }
+    const w = (loaded) => loaded === id && done(true)
+    const t = setTimeout(() => done(false), ms)
+    loadWaiters.add(w)
+  })
+}

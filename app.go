@@ -30,9 +30,10 @@ var errNoBook = errors.New("no book is open")
 // App holds the open book and is bound to the frontend: every exported
 // method can be called from JavaScript.
 type App struct {
-	ctx  context.Context
-	mu   sync.Mutex
-	book *store.Book
+	wordsFile string // the personal spelling list, beside settings.json
+	ctx       context.Context
+	mu        sync.Mutex
+	book      *store.Book
 
 	bookItems  []*menu.MenuItem          // menu items that need an open book
 	recentMenu *menu.Menu                // File > Open Recent
@@ -65,7 +66,11 @@ type BookInfo struct {
 // NewApp makes the App. recentFile is where the recent-books list is kept,
 // settingsFile where the App Options are.
 func NewApp(recentFile, settingsFile string) *App {
-	return &App{recent: recent.New(recentFile), settings: settings.New(settingsFile)}
+	return &App{
+		recent:    recent.New(recentFile),
+		settings:  settings.New(settingsFile),
+		wordsFile: filepath.Join(filepath.Dir(settingsFile), "words.txt"),
+	}
 }
 
 func (a *App) startup(ctx context.Context) {

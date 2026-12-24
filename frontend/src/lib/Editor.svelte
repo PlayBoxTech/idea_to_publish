@@ -11,7 +11,8 @@
   import Notes from './Notes.svelte'
   import { markdownToHtml, markdownToPlain } from './preview.js'
   import { diffWords } from 'diff'
-  import { registerFlush, registerFocus, registerEdit, takesFocus, editChanged } from './editorbus.js'
+  import { registerFlush, registerFocus, registerEdit, registerSpell, sceneLoaded, takesFocus, editChanged } from './editorbus.js'
+  import { spellMark, spellMarkTheme, setSpellMark, markedRange } from './spellmark.js'
   import { showPictures } from './images.js'
   import { marksExtension } from './marks.js'
   import { textStyles } from './charstyles.js'
@@ -119,6 +120,8 @@
         showPictures,
         noteLines,
         textStyles,
+        spellMark,
+        spellMarkTheme,
         formatting({ split: (before, after) => split(before, after), undoEmpty: () => join() }),
         marksConf.of(marksExtension(marks)),
         EditorView.updateListener.of((u) => {
@@ -177,6 +180,7 @@
       }
       on = formatState(view.state)
       updateCan(view.state)
+      sceneLoaded(id)
     } catch (e) {
       if (loadingId === id) loadingId = 0
       onerror?.(`Could not open the scene: ${e}`)
@@ -218,12 +222,32 @@
     run()
   }
 
-  let unregister, unregisterFocus, unregisterEdit
+  // Check Spelling (editorbus.js: registerSpell). Only while the text
+  // itself is shown, not a version.
+  const spellApi = {
+    id: () => (viewing || loadingId ? 0 : loadedId),
+    text: () => view.state.doc.toString(),
+    mark: () => markedRange(view.state),
+    cursor: () => view.state.selection.main.from,
+    show(from, to) {
+      view.dispatch({
+        selection: { anchor: from, head: to },
+        effects: [setSpellMark.of({ from, to }), EditorView.scrollIntoView(from, { y: 'center' })],
+      })
+    },
+    replace(from, to, insert) {
+      view.dispatch({ changes: { from, to, insert }, effects: setSpellMark.of(null), userEvent: 'input.spelling' })
+    },
+    clear: () => view.dispatch({ effects: setSpellMark.of(null) }),
+  }
+
+  let unregister, unregisterFocus, unregisterEdit, unregisterSpell
   onMount(() => {
     view = new EditorView({ parent: host, state: makeState('') })
     unregister = registerFlush(flush)
     unregisterFocus = registerFocus(() => view.focus())
     unregisterEdit = registerEdit(editCmd)
+    unregisterSpell = registerSpell(spellApi)
   })
 
   onDestroy(() => {
@@ -232,6 +256,7 @@
     unregister?.()
     unregisterFocus?.()
     unregisterEdit?.()
+    unregisterSpell?.()
     editChanged()
     view?.destroy()
   })

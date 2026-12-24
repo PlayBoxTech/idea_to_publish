@@ -6,17 +6,17 @@
 
 Idea to Press is a cross-platform app for writing and publishing books, in the spirit of Scrivener and Vellum. You write in parts, chapters and scenes, format the text the way you would in Word, and export a finished ePub ready for the stores.
 
-> **Status: 0.1.0 alpha.** This is the first version meant for authors outside the project. It works and is used on real books, but expect rough edges. Keep backups (the app makes them for you).
+> **Status: 0.1.1 alpha.** An early version for authors outside the project. It works and is used on real books, but expect rough edges. Keep backups (the app makes them for you).
 
-Runs on **Windows** and **Linux**. A **macOS** build works too (tried on an Intel Mac) but is less tested.
+Runs on **Windows**, **Linux** and **macOS**. The macOS version is newer and less tested.
 
 ## Download
 
-**[Download Idea to Press 0.1.0 alpha for Windows](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.0)** (64-bit Windows 10 or 11, Intel or AMD). On that page, under Assets, choose `ideatopress-amd64-installer.exe` and run it.
+**[Download Idea to Press 0.1.1 alpha for Windows](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.1)** (64-bit Windows 10 or 11, Intel or AMD). On that page, under Assets, choose `ideatopress-amd64-installer.exe` and run it.
 
 The installer isn't signed yet, so Windows SmartScreen may warn about an unknown publisher. Choose **More info**, then **Run anyway**.
 
-**[Download Idea to Press 0.1.0 alpha for Linux](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.0)** (64-bit Intel or AMD; Ubuntu 22.04, Debian 12, Fedora 36 or newer, or any Linux from 2022 on). Under Assets, choose `idea-to-press-0.1.0-linux-amd64.tar.gz`, unpack it, open a terminal in the unpacked folder and run:
+**[Download Idea to Press 0.1.1 alpha for Linux](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.1)** (64-bit Intel or AMD; Ubuntu 22.04, Debian 12, Fedora 36 or newer, or any Linux from 2022 on). Under Assets, choose `idea-to-press-0.1.1-linux-amd64.tar.gz`, unpack it, open a terminal in the unpacked folder and run:
 
 ```sh
 ./install.sh
@@ -24,7 +24,11 @@ The installer isn't signed yet, so Windows SmartScreen may warn about an unknown
 
 It installs Idea to Press for your user (no password needed), adds it to your app launcher under Office, and makes `.itp` books open in it with a double-click. Idea to Press needs WebKitGTK 4.1: if it isn't installed, `install.sh` says so and gives the command for your Linux to add it. `./install.sh uninstall` removes the app again; your books, settings and backups stay.
 
-For macOS there is no ready-made download yet: see [Building from source](#building-from-source). All versions are on the [Releases page](https://github.com/PlayBoxTech/idea_to_publish/releases).
+**[Download Idea to Press 0.1.1 alpha for macOS](https://github.com/PlayBoxTech/idea_to_publish/releases/tag/v0.1.1)** (Intel Macs, macOS 13 Ventura or newer). Under Assets, choose `idea-to-press-0.1.1-macos-intel.zip`, unpack it and drag **Idea to Press** to your Applications folder. `.itp` books then open in it with a double-click.
+
+The app isn't signed yet, so macOS refuses to open it the first time. Try to open it once, then go to **System Settings → Privacy & Security** and choose **Open Anyway**. It is made for Intel Macs and hasn't been tried on Apple Silicon (M1 and later); there you can also [build it from source](#building-from-source).
+
+All versions are on the [Releases page](https://github.com/PlayBoxTech/idea_to_publish/releases).
 
 ## Features
 
@@ -37,6 +41,7 @@ For macOS there is no ready-made download yet: see [Building from source](#build
 - **Notes** on any scene, chapter, part or the whole book. Notes never end up in the book text or the export.
 - **Front Matter and Back Matter:** a title page, copyright page, dedication, acknowledgements, About the Author… written in the same editor.
 - **Pictures** show in the editor right where they sit in the text.
+- **Check Spelling** (F7) goes through the whole book, US English for now, with suggestions, Change All, and word lists of your own for every book or just this one.
 
 ### Never lose text
 - Every change is saved as you type. There is no Save button to forget.
@@ -57,7 +62,7 @@ For macOS there is no ready-made download yet: see [Building from source](#build
 
 ## Planned
 
-Spell checking, then a Story Bible (an Obsidian-compatible folder of characters and places shared across a series), temporary names with book-wide search and replace, more imports (Scrivener 3, novelWriter, Markdown), LaTeX and PDF export, and later a plotting board.
+Spell checking as you type, then a Story Bible (an Obsidian-compatible folder of characters and places shared across a series), temporary names with book-wide search and replace, more imports (Scrivener 3, novelWriter, Markdown), LaTeX and PDF export, and later a plotting board.
 
 ## Building from source
 

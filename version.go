@@ -4,7 +4,7 @@ package main
 // App.Version, and TestWailsJSONVersion fails if wails.json's
 // info.productVersion (used for the Windows and macOS file details) differs.
 const (
-	Version = "0.1.0" // numbers only: Windows needs x.y.z
+	Version = "0.1.1" // numbers only: Windows needs x.y.z
 	Stage   = "alpha" // shown after the number; "" for a full release
 )
 

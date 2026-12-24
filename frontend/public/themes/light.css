@@ -16,6 +16,8 @@
   --editor-text: #2b2926;
   --editor-caret: #8a4b2a;
   --editor-selection: #f0dcc8;
+  --spell-current: #ffe08a; /* the word Check Spelling shows */
+  --spell-current-edge: #d4a017;
   --md-heading: #6b3a20;
   --md-mark: #a89f94;
   --md-link: #2a5d8a;

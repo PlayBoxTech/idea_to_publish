@@ -10,11 +10,14 @@ import (
 
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
+	"github.com/yuin/goldmark/parser"
 	"github.com/yuin/goldmark/renderer/html"
+	"github.com/yuin/goldmark/util"
 )
 
 // Scene Markdown is what the editor writes: CommonMark (GFM strikethrough)
-// plus a few Pandoc forms the editor and importers use:
+// plus a few Pandoc forms the editor and importers use. Unlike in
+// CommonMark, every line is its own paragraph (see lineParagraphs).
 //
 //	[^1] … [^1]: note        footnotes (a note runs to the next blank line)
 //	[text]{.dragon-speech}   a character font (text style)
@@ -57,6 +60,7 @@ var markdown = goldmark.New(
 			extension.Apostrophe:       []byte("’"),
 		})),
 	),
+	goldmark.WithParserOptions(parser.WithASTTransformers(util.Prioritized(lineParagraphs{}, 100))),
 	goldmark.WithRendererOptions(html.WithXHTML(), html.WithUnsafe()),
 )
 
@@ -174,16 +178,14 @@ func (c *converter) inline(s string) string {
 func (c *converter) blocks(s string) string {
 	lines := strings.Split(s, "\n")
 	var out []string
-	for i, l := range lines {
+	for _, l := range lines {
 		t := strings.TrimSpace(l)
-		prevBlank := i == 0 || strings.TrimSpace(lines[i-1]) == ""
-		nextBlank := i == len(lines)-1 || strings.TrimSpace(lines[i+1]) == ""
 		switch {
 		case fenceOpen.MatchString(t):
 			out = append(out, "", `<div class="align-`+fenceOpen.FindStringSubmatch(t)[1]+`">`, "")
 		case fenceClose.MatchString(t):
 			out = append(out, "", "</div>", "")
-		case t != "" && breakLine.MatchString(t) && prevBlank && nextBlank:
+		case t != "" && breakLine.MatchString(t):
 			out = append(out, "", `<p class="scene-break" role="separator">* * *</p>`, "")
 		default:
 			out = append(out, l)
@@ -192,7 +194,12 @@ func (c *converter) blocks(s string) string {
 	return strings.Join(out, "\n")
 }
 
+// trailingSpace is taken off before rendering: two spaces at a line's end
+// are a line break in Markdown, but here they are only a typing habit.
+var trailingSpace = regexp.MustCompile(`(?m)[ \t]+$`)
+
 func (c *converter) render(s string) (string, error) {
+	s = trailingSpace.ReplaceAllString(s, "")
 	var buf bytes.Buffer
 	if err := markdown.Convert([]byte(s), &buf); err != nil {
 		return "", err

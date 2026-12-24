@@ -9,6 +9,8 @@ export function AddFontFile(arg1:string):Promise<store.Font>;
 
 export function AddNode(arg1:string,arg2:number,arg3:string):Promise<store.Node>;
 
+export function AddSpellingWord(arg1:string,arg2:boolean):Promise<void>;
+
 export function AppOptions():Promise<Record<string, any>>;
 
 export function BackupInfo():Promise<main.BackupInfo>;
@@ -95,6 +97,8 @@ export function SaveNotes(arg1:number,arg2:string):Promise<void>;
 
 export function SaveScene(arg1:number,arg2:string):Promise<number>;
 
+export function SceneText(arg1:number):Promise<string>;
+
 export function SceneVersion(arg1:number):Promise<store.Revision>;
 
 export function SceneVersions(arg1:number):Promise<Array<store.Revision>>;
@@ -114,6 +118,8 @@ export function SetMeta(arg1:store.Meta):Promise<void>;
 export function SetTextStyles(arg1:Array<store.TextStyle>):Promise<main.SavedStyles>;
 
 export function SetVersionNote(arg1:number,arg2:string):Promise<void>;
+
+export function SpellingWords():Promise<main.SpellingWords>;
 
 export function SplitScene(arg1:number,arg2:string,arg3:string):Promise<store.Node>;
 
