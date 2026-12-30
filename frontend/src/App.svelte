@@ -13,7 +13,7 @@
   import SpellCheck from './lib/SpellCheck.svelte'
   import Dictionaries from './lib/Dictionaries.svelte'
   import MissingLanguage from './lib/MissingLanguage.svelte'
-  import { languageName } from './lib/languages.js'
+  import { languageName, bookLanguages } from './lib/languages.js'
   import Notes from './lib/Notes.svelte'
   import { tick, untrack } from 'svelte'
   import appIcon from './assets/appicon.png' // the 1024 px app icon
@@ -200,16 +200,37 @@
   const loadLanguages = () => InstalledDictionaries().then((l) => (languages = l || [])).catch(() => {})
   loadLanguages()
 
-  // useLanguage makes code the language for every book (App Options). With
-  // App Options open it is only chosen there, and Save saves it.
+  // useLanguage is "Use" in Tools → Dictionaries: the open book's language,
+  // or with no book open the App Options' (for new books). With App Options
+  // open it is only chosen there, and Save saves it. It returns what
+  // happened, for the window to show.
   async function useLanguage(code) {
+    const name = languageName(code, languages)
     if (optionsDialog) {
       optionsDialog['spelling.language'] = code
-      return false
+      return `${name} is chosen. Save App Options to use it.`
+    }
+    if (book) {
+      await setBookLanguage(code)
+      return `“${book.meta.title || book.name}” is now checked in ${name}.`
     }
     await SetAppOptions({ 'spelling.language': code })
     await loadAppOptions()
-    return true
+    return `New books will start in ${name}.`
+  }
+
+  // setBookLanguage saves the open book's language in the book itself, so it
+  // stays when App Options change, and on another computer.
+  async function setBookLanguage(code) {
+    const own = { ...bookOwn, 'spelling.language': code }
+    await SetBookOptions(own)
+    bookOwn = own
+  }
+
+  // A book from before books had a language gets the one it is first
+  // checked in.
+  function languageChecked(code) {
+    if (!('spelling.language' in bookOwn)) guard(() => setBookLanguage(code))
   }
 
   const optionText = (name, v) => name === 'spelling.language' ? languageName(v, languages) : OPTION_TEXT[name]?.[String(v)] ?? String(v)
@@ -383,7 +404,7 @@
   function startNew(mode = 'empty', formatId = '') {
     // The author name from App Options; failing that, the open book's author.
     const author = appOptions['author.name'] || (book ? book.meta.author : '')
-    newDialog = { title: '', author, mode, formatId, preview: null }
+    newDialog = { title: '', author, lang: appOptions['spelling.language'] || 'en_US', mode, formatId, preview: null }
     if (mode === 'import') chooseImport()
   }
 
@@ -491,7 +512,7 @@
   }
 
   async function createBook() {
-    const { title, author } = newDialog
+    const { title, author, lang } = newDialog
     await guard(async () => {
       await flushEditor()
       if (newDialog.mode === 'import') {
@@ -499,6 +520,7 @@
         const info = await ImportBook(newDialog.preview.path, title.trim(), author.trim())
         if (!info) return // cancelled in the file dialog
         newDialog = null
+        await SetBookOptions({ 'spelling.language': lang })
         book = info
         selectedId = 0 // the book page, with its counts
         return
@@ -506,6 +528,7 @@
       const info = await NewBook(title.trim(), author.trim())
       if (!info) return // cancelled in the file dialog
       newDialog = null
+      await SetBookOptions({ 'spelling.language': lang })
       book = info
       // Open the starter scene (Chapter 1, Scene 1) so the writer can type at once.
       const ch = info.tree.find((n) => n.kind === 'chapter')
@@ -1147,6 +1170,10 @@
     <label for="new-author">Author</label>
     <input id="new-author" type="text" bind:value={newDialog.author}
       onkeydown={(e) => e.key === 'Enter' && createBook()} />
+    <label for="new-lang">Language</label>
+    <select id="new-lang" bind:value={newDialog.lang}>
+      {#each bookLanguages(languages) as [code, name] (code)}<option value={code}>{name}</option>{/each}
+    </select>
     {#snippet footer()}
       <button onclick={() => (newDialog = null)}>Cancel</button>
       <button class="primary" onclick={createBook}
@@ -1189,6 +1216,7 @@
         {@render languageChoices(optionsDialog['spelling.language'])}
       </select>
       <button class="link small" onclick={() => (dictionariesOpen = true)}>More languages…</button>
+      <p class="dim hint-small">Filled in as the language of each new book.</p>
       {#if book && 'spelling.language' in bookOwn}<p class="override">{book.meta.title || 'This book'} uses its own value: {optionText('spelling.language', bookOwn['spelling.language'])}. <button class="link small" onclick={() => { optionsDialog = null; openBookOptions() }}>Book Options…</button></p>{/if}
       <label class="check unavailable">
         <input type="checkbox" bind:checked={optionsDialog['spelling.as_you_type']} disabled={NOT_YET.has('spelling.as_you_type')} />
@@ -1435,7 +1463,7 @@
   {#key opt('spelling.language')}
     <SpellCheck {tree} bookPath={book.path} {selectedId} onerror={fail} onclose={() => (spellFor = '')}
       lang={opt('spelling.language')} langName={languageName(opt('spelling.language'), languages)}
-      ondictionaries={() => (dictionariesOpen = true)}
+      ondictionaries={() => (dictionariesOpen = true)} onchecked={languageChecked}
       open={(id) => { keepFocusFor(id); selectedId = id }} />
   {/key}
 {/if}
@@ -1473,7 +1501,8 @@
 {/if}
 
 {#if dictionariesOpen}
-  <Dictionaries current={(optionsDialog || appOptions)['spelling.language']} onuse={bookOptsDialog ? null : useLanguage}
+  <Dictionaries current={optionsDialog ? optionsDialog['spelling.language'] : opt('spelling.language')}
+    appLang={appOptions['spelling.language']} book={book && !optionsDialog ? book.meta.title || book.name : ''} onuse={bookOptsDialog ? null : useLanguage}
     onchange={loadLanguages} onclose={() => (dictionariesOpen = false)} />
 {/if}
 

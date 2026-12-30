@@ -34,7 +34,7 @@ version 0.0.5 Alpha (Dec 19, 2026, chosen by Chris): import, toolbar, alignment,
 
 version 0.1.0 Alpha, the first version for outside users (roadmap steps 1–3). **Reached Dec 20, 2026.**
 
-version 0.1.5 Alpha (Dec 29, 2026, chosen by Chris): the version in `version.go` now, not released yet. Adds import from Markdown files and Obsidian folders, the desktop's own file windows on Linux, the file name on the Continue button when two recent books share a title, spelling dictionaries to download for 13 more languages and countries (Tools → Dictionaries), and Hunspell itself as the spell checker; the Linux download is built to run on any 64-bit processor.
+version 0.1.5 Alpha (Dec 29, 2026, chosen by Chris): the version in `version.go` now, not released yet. Adds import from Markdown files and Obsidian folders, the desktop's own file windows on Linux, the file name on the Continue button when two recent books share a title, spelling dictionaries to download for 13 more languages and countries (Tools → Dictionaries), Hunspell itself as the spell checker, and each book keeping its own language; the Linux download is built to run on any 64-bit processor.
 
 version 0.1.1 Alpha (Dec 24, 2026): released the same day. Adds Check Spelling, and every line is its own paragraph in the ePub and in version previews. The first with a macOS download (Intel; built with `wails build -trimpath`, which keeps the home folder's path out of the program).
     * Scene versions, Options (App and Book) and backups, so text can't be lost. Built.
@@ -93,9 +93,9 @@ Designed with Chris on Dec 17, 2026; order changed Dec 19, 2026 so the app is us
 10. Later: **plotting board**.
 11. After beta: **the app itself in other languages** (see Languages).
 
-### Languages (agreed with Chris, Dec 29, 2026; not built)
-Next version, for books written in other languages:
-- **The book knows its own language.** Now it does only when the language is set in Book Options (kept in the book's `options` table, so it stays, also on another computer). With "Use" in Tools → Dictionaries or App Options, the book follows the app, so changing the app's language changes every such book. Plan: New Book and Import ask for the book's language (filled in from App Options) and keep it in the book; for an older book, Check Spelling keeps the language it was first checked in. The ePub's language starts from it.
+### Languages (agreed with Chris, Dec 29, 2026)
+The first is built; the rest is for the next version, for books written in other languages:
+- **The book knows its own language: built** (Dec 29, for 0.1.5, asked for by Chris). It is the book's own `spelling.language` option, so there was no schema change, and it goes wherever the file goes. The New book window (empty or imported) has a **Language** list with every language in `NAMES` (`languages.js`), installed or not, starting at the App Options' one. A book without one keeps the language it is first checked in (`languageChecked` in `App.svelte`). **Use** in Tools → Dictionaries sets the open book's language, or with no book open the App Options' one, which only fills in new books. The ePub's language starts from it.
 - **The ePub in the book's language**, from one table per language (words and quote style; a native speaker should check each): straight quotes become that language's („ “ in German, « » in French; now always “ ”), and "Contents", "Notes" and "Cover" are translated (`internal/epub`).
 - **Starter pages** ("Title Page", "Copyright", "All rights reserved.") and "Chapter 1" / "Scene 1" in that language.
 - **Special pages** known by their titles in that language (*Widmung*, *Remerciements*; `MatterPage` knows only English ones).
@@ -109,7 +109,7 @@ Later: **Chinese and Japanese** (asked about by Chris, Dec 29, 2026). They have 
 After beta: translating the app itself (menus, windows, messages), only for languages authors ask for and can help with. Until then: write whole sentences rather than joining pieces, and leave room in buttons for longer words.
 
 ### To do (small things, not in the order above)
-- When 0.1.5 (with Markdown and Obsidian import) is released: take Markdown out of the website's roadmap list. The README is ready: its download links work only once the release is out, so it goes to GitHub together with it.
+- When 0.1.5 (with Markdown and Obsidian import) is released: take "(coming in 0.1.5)" off the crossed-out Markdown line in the website's roadmap, and change its version number and import section. Finished items stay on that roadmap, crossed out (`<s>`), so visitors see progress (chosen by Chris, Dec 29, 2026). GitHub has the 0.1.5 code (Dec 29) but still the 0.1.1 README: the new one's download links work only once the release is out, so it goes there together with it.
 - Before 0.1.5 is released: the website must be live with `dictionaries.json` on it, or nobody can download a language; and run Check Spelling once in the Windows and macOS builds (the WebAssembly checker has only been tried on Linux).
 - On Ubuntu 22.04 the title bar stays light when the app is dark (seen by Chris, Dec 24, 2026; the cause has not been looked into).
 - Next version: make the macOS download universal (Apple Silicon and Intel in one app): `wails build -platform darwin/universal -trimpath` on the Intel Mac. The 0.1.1 download is Intel only, so Apple Silicon Macs need Rosetta 2, which Apple is phasing out after macOS 27. Have someone with an M1 or later open it and save a book before the README promises Apple Silicon. Then change the file name (now `…-macos-intel.zip`) in the README and the release steps.

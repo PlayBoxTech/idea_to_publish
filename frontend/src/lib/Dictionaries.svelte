@@ -11,9 +11,11 @@
   import { forgetDictionary } from './spelling.js'
   import Modal from './Modal.svelte'
 
-  // current: the App Options' language. onuse(code): use a language for
-  // every book (false if App Options still has to be saved). onchange(): a language was added or removed.
-  let { current = 'en_US', onuse, onchange, onclose } = $props()
+  // current: the language in use (the open book's, or the App Options').
+  // appLang: the App Options' language. book: the open book's title, if
+  // "Use" is for that book. onuse(code): use a language; returns what
+  // happened. onchange(): a language was added or removed.
+  let { current = 'en_US', appLang = 'en_US', book = '', onuse, onchange, onclose } = $props()
 
   let installed = $state([])
   let online = $state(null) // the website's list, once it is here
@@ -76,8 +78,7 @@
   async function use(d) {
     error = said = ''
     try {
-      const saved = await onuse(d.code)
-      said = !saved ? `${d.name} is chosen. Save App Options to use it.` : `Books are now checked in ${d.name}, unless a book has its own language.`
+      said = await onuse(d.code)
     } catch (e) {
       error = String(e.message || e)
     }
@@ -109,15 +110,15 @@
           <span class="inuse">In use</span>
         {:else if onuse}
           <button onclick={() => use(d)} disabled={!!busy} aria-label="Use {d.name}"
-            title="Check every book in {d.name}, unless it has its own language">Use</button>
+            title={book ? `Check “${book}” in ${d.name}` : `Start new books in ${d.name}`}>Use</button>
         {/if}
         {#if d.update}
           <button onclick={() => download(d)} disabled={!!busy} aria-label="Update {d.name}">
             {busy === d.code ? 'Working…' : 'Update'}</button>
         {/if}
         {#if !d.builtIn}
-          <button onclick={() => remove(d)} disabled={!!busy || d.code === current} aria-label="Remove {d.name}"
-            title={d.code === current ? 'In use: choose another language first' : `Delete ${d.name} from this computer`}>Remove</button>
+          <button onclick={() => remove(d)} disabled={!!busy || d.code === current || d.code === appLang} aria-label="Remove {d.name}"
+            title={d.code === current || d.code === appLang ? 'In use: choose another language first' : `Delete ${d.name} from this computer`}>Remove</button>
         {/if}
       </li>
     {/each}

@@ -19,7 +19,8 @@
   // check starts when no scene is open. open(id): select scene id in the
   // sidebar without moving the keyboard focus to it. lang, langName: the
   // language to check in. ondictionaries: open Tools → Dictionaries.
-  let { tree, bookPath, selectedId, lang, langName, open, ondictionaries, onclose, onerror } = $props()
+  // onchecked(lang): the check has started in that language.
+  let { tree, bookPath, selectedId, lang, langName, open, ondictionaries, onchecked, onclose, onerror } = $props()
 
   let phase = $state('loading') // loading, missing, searching, word, done
   let gone = false // the window was closed
@@ -62,6 +63,7 @@
         phase = 'missing'
         return
       }
+      onchecked?.(lang)
     } catch (e) {
       if (gone) return
       onerror?.(`Could not load the dictionary: ${e}`)

@@ -6,7 +6,14 @@ const NAMES = {
   en_US: 'English (US)', en_GB: 'English (UK)', en_CA: 'English (Canada)', en_AU: 'English (Australia)',
   fr: 'French (France)', fr_CA: 'French (Canada)',
   de: 'German (Germany)', de_AT: 'German (Austria)', es: 'Spanish (Spain)', es_MX: 'Spanish (Mexico)',
-  pt_BR: 'Portuguese (Brazil)', pt_PT: 'Portuguese (Portugal)',
+  it: 'Italian', nl: 'Dutch', pt_BR: 'Portuguese (Brazil)', pt_PT: 'Portuguese (Portugal)',
+}
+
+// bookLanguages lists the languages a new book can be in: [[code, name]], by
+// name. They need not be installed: opening the book offers to download one.
+export function bookLanguages(installed = []) {
+  const all = { ...Object.fromEntries(installed.map((d) => [d.code, d.name])), ...NAMES }
+  return Object.entries(all).sort((a, b) => a[1].localeCompare(b[1]))
 }
 
 // languageName uses the list's name, else the installed dictionary's, else
