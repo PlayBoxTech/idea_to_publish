@@ -72,6 +72,13 @@ if command -v ldd >/dev/null; then
 	missing=$(ldd "$prog" 2>&1 | grep -E 'not found' || true)
 fi
 
+# COSMIC looks for icon folders only when it starts, so its launcher
+# doesn't see one made now until the next login.
+relogin=""
+case "$XDG_CURRENT_DESKTOP" in
+*COSMIC*) [ -d "$data/icons/hicolor" ] || relogin=1 ;;
+esac
+
 mkdir -p "$bin" "$data/applications" "$data/icons/hicolor/256x256/apps" \
 	"$data/icons/hicolor/256x256/mimetypes" "$data/mime/packages"
 # Copy to a temporary name, then rename, so a running copy is not disturbed.
@@ -87,6 +94,7 @@ refresh
 command -v xdg-mime >/dev/null && xdg-mime default "$name.desktop" application/x-$name || true
 echo "Installed: $bin/$name"
 echo "Idea to Press is in the app launcher (Office). Restart it if it is running to see the icon."
+[ -z "$relogin" ] || echo "If the icon is missing in the launcher, log out and back in."
 
 if [ -n "$missing" ]; then
 	echo

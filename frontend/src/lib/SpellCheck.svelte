@@ -17,10 +17,12 @@
   // tree: the book's tree. bookPath: the open book (Ignore All lasts
   // until it is closed). selectedId: the sidebar's selection, where the
   // check starts when no scene is open. open(id): select scene id in the
-  // sidebar without moving the keyboard focus to it.
-  let { tree, bookPath, selectedId, open, onclose, onerror } = $props()
+  // sidebar without moving the keyboard focus to it. lang, langName: the
+  // language to check in. ondictionaries: open Tools → Dictionaries.
+  let { tree, bookPath, selectedId, lang, langName, open, ondictionaries, onclose, onerror } = $props()
 
-  let phase = $state('loading') // loading, searching, word, done
+  let phase = $state('loading') // loading, missing, searching, word, done
+  let gone = false // the window was closed
   let cur = $state(null) // the word shown: { id, from, to, word, where, ctx }
   let suggestions = $state([])
   let changeTo = $state('')
@@ -54,8 +56,14 @@
 
   onMount(async () => {
     try {
-      await load(bookPath)
+      const ok = await load(bookPath, lang)
+      if (gone) return
+      if (!ok) {
+        phase = 'missing'
+        return
+      }
     } catch (e) {
+      if (gone) return
       onerror?.(`Could not load the dictionary: ${e}`)
       onclose?.()
       return
@@ -75,7 +83,10 @@
     next(start.id, start.pos)
   })
 
-  onDestroy(() => spellEditor()?.clear())
+  onDestroy(() => {
+    gone = true
+    spellEditor()?.clear()
+  })
 
   // openItem makes the editor show item id (if it doesn't already).
   async function openItem(id) {
@@ -113,6 +124,7 @@
   // next goes on from position pos in item id to the next unknown word,
   // or finishes once back where the check began.
   async function next(id, pos) {
+    if (gone) return
     phase = 'searching'
     cur = null
     try {
@@ -226,8 +238,14 @@
 <svelte:window onkeydown={key} />
 
 <div class="spell" role="dialog" aria-label="Check spelling">
-  <h2>Spelling: English (US)</h2>
-  {#if phase === 'done'}
+  <h2>Spelling: {langName}</h2>
+  {#if phase === 'missing'}
+    <p class="msg" role="status">To check spelling, the {langName} dictionary needs to be installed.</p>
+    <div class="row end">
+      <button onclick={close}>Close</button>
+      <button class="primary" onclick={() => { close(); ondictionaries?.() }}>Dictionaries…</button>
+    </div>
+  {:else if phase === 'done'}
     <p class="msg" role="status">
       {#if found === 0}
         The spelling check is complete. No spelling mistakes were found.
@@ -308,6 +326,6 @@
   .buttons { display: flex; flex-direction: column; gap: 5px; width: 148px; }
   .gap { height: 4px; }
   .msg { margin: 4px 0 12px; }
-  .row.end { display: flex; justify-content: flex-end; }
+  .row.end { display: flex; justify-content: flex-end; gap: 8px; }
   .dim { color: var(--text-dim); }
 </style>

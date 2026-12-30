@@ -178,6 +178,12 @@ func NewFrontend(ctx context.Context, appoptions *options.App, myLogger *logger.
 			_ = os.Setenv("GDK_BACKEND", "x11")
 		}
 
+		// PATCHED (Idea to Press): lets GTK use the desktop's own file windows
+		// (see Opendialog). GTK_USE_PORTAL=0 keeps GTK's.
+		if os.Getenv("GTK_USE_PORTAL") == "" {
+			_ = os.Setenv("GTK_USE_PORTAL", "1")
+		}
+
 		if ok := C.gtk_init_check(nil, nil); ok != 1 {
 			panic(errors.New("failed to init GTK"))
 		}

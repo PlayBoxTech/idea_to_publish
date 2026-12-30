@@ -1,15 +1,19 @@
 <script>
   let { title, onclose, children, footer, wide = false } = $props()
 
+  let backdrop = $state()
+
+  // Escape closes only the window on top (Dictionaries can be opened from
+  // App Options).
   function key(e) {
-    if (e.key === 'Escape') onclose?.()
+    if (e.key === 'Escape' && [...document.querySelectorAll('.backdrop')].at(-1) === backdrop) onclose?.()
   }
 </script>
 
 <svelte:window onkeydown={key} />
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="backdrop" onclick={(e) => e.target === e.currentTarget && onclose?.()}>
+<div class="backdrop" bind:this={backdrop} onclick={(e) => e.target === e.currentTarget && onclose?.()}>
   <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title}>
     <h2>{title}</h2>
     <div class="body">{@render children()}</div>

@@ -4,6 +4,7 @@ export namespace importer {
 	    id: string;
 	    name: string;
 	    extensions: string[];
+	    folder: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new Format(source);
@@ -14,6 +15,7 @@ export namespace importer {
 	        this.id = source["id"];
 	        this.name = source["name"];
 	        this.extensions = source["extensions"];
+	        this.folder = source["folder"];
 	    }
 	}
 
@@ -134,6 +136,34 @@ export namespace main {
 	        this.names = source["names"];
 	    }
 	}
+	export class Dictionary {
+	    code: string;
+	    name: string;
+	    size: number;
+	    licence: string;
+	    licenceUrl: string;
+	    note: string;
+	    builtIn: boolean;
+	    installed: boolean;
+	    update: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new Dictionary(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.code = source["code"];
+	        this.name = source["name"];
+	        this.size = source["size"];
+	        this.licence = source["licence"];
+	        this.licenceUrl = source["licenceUrl"];
+	        this.note = source["note"];
+	        this.builtIn = source["builtIn"];
+	        this.installed = source["installed"];
+	        this.update = source["update"];
+	    }
+	}
 	export class EpubSettings {
 	    language: string;
 	    publisher: string;
@@ -250,6 +280,8 @@ export namespace main {
 	    name: string;
 	    title: string;
 	    author: string;
+	    indexFiles: string[];
+	    index: string;
 	    parts: number;
 	    chapters: number;
 	    scenes: number;
@@ -267,6 +299,8 @@ export namespace main {
 	        this.name = source["name"];
 	        this.title = source["title"];
 	        this.author = source["author"];
+	        this.indexFiles = source["indexFiles"];
+	        this.index = source["index"];
 	        this.parts = source["parts"];
 	        this.chapters = source["chapters"];
 	        this.scenes = source["scenes"];

@@ -18,6 +18,10 @@ export function AppOptions() {
   return window['go']['main']['App']['AppOptions']();
 }
 
+export function AvailableDictionaries() {
+  return window['go']['main']['App']['AvailableDictionaries']();
+}
+
 export function BackupInfo() {
   return window['go']['main']['App']['BackupInfo']();
 }
@@ -70,6 +74,10 @@ export function DemoteToChapter(arg1) {
   return window['go']['main']['App']['DemoteToChapter'](arg1);
 }
 
+export function DownloadDictionary(arg1) {
+  return window['go']['main']['App']['DownloadDictionary'](arg1);
+}
+
 export function EpubSettings() {
   return window['go']['main']['App']['EpubSettings']();
 }
@@ -106,6 +114,10 @@ export function ImportFormats() {
   return window['go']['main']['App']['ImportFormats']();
 }
 
+export function InstalledDictionaries() {
+  return window['go']['main']['App']['InstalledDictionaries']();
+}
+
 export function JoinScenes(arg1, arg2, arg3) {
   return window['go']['main']['App']['JoinScenes'](arg1, arg2, arg3);
 }
@@ -138,6 +150,10 @@ export function OpenBookAt(arg1) {
   return window['go']['main']['App']['OpenBookAt'](arg1);
 }
 
+export function PreviewFolderBy(arg1, arg2) {
+  return window['go']['main']['App']['PreviewFolderBy'](arg1, arg2);
+}
+
 export function PreviewImport(arg1) {
   return window['go']['main']['App']['PreviewImport'](arg1);
 }
@@ -148,6 +164,10 @@ export function PromoteToPart(arg1, arg2) {
 
 export function RecentBooks() {
   return window['go']['main']['App']['RecentBooks']();
+}
+
+export function RemoveDictionary(arg1) {
+  return window['go']['main']['App']['RemoveDictionary'](arg1);
 }
 
 export function RemoveEpubCover() {

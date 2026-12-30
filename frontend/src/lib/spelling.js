@@ -1,9 +1,10 @@
 // Spell checking: finding the words in a scene's Markdown and checking
-// them against the dictionary (nspell with the bundled en_US Hunspell
-// files) and the author's word lists. Check Spelling (SpellCheck.svelte)
+// them against the dictionary (Hunspell itself, compiled to WebAssembly,
+// with the bundled en_US files or a language downloaded in Tools →
+// Dictionaries) and the author's word lists. Check Spelling (SpellCheck.svelte)
 // uses it to go through the book.
 
-import { SpellingWords, AddSpellingWord } from '../../wailsjs/go/main/App'
+import { SpellingWords, AddSpellingWord, InstalledDictionaries } from '../../wailsjs/go/main/App'
 
 // ----- finding words -----
 
@@ -92,7 +93,8 @@ export function context(text, from, to, room = 70) {
 
 // ----- the checker -----
 
-let dict = null // the nspell instance, loaded once
+let dict = null // the Hunspell instance, made when first needed
+let dictLang = '' // the language it is for
 const personal = new Set()
 const bookWords = new Set()
 let ignoreAll = new Set() // Ignore All: until the book is closed
@@ -100,17 +102,40 @@ let ignoreFor = '' // the book Ignore All is for
 
 const norm = (w) => w.replace(/’/g, "'")
 
-// load gets the dictionary (the first time) and the word lists for the
-// book at path. The dictionary is only fetched when first needed, so it
-// adds nothing to starting the app.
-export async function load(path) {
-  if (!dict) {
-    const [{ default: nspell }, aff, dic] = await Promise.all([
-      import('nspell'),
+// files gets a language's Hunspell files: en_US is part of the app, the
+// others are served by the Go side (serveDictionary).
+async function files(lang) {
+  if (lang === 'en_US') {
+    const [aff, dic] = await Promise.all([
       import('../assets/dictionaries/en_US/en_US.aff?raw'),
       import('../assets/dictionaries/en_US/en_US.dic?raw'),
     ])
-    dict = nspell(aff.default, dic.default)
+    return [aff.default, dic.default]
+  }
+  return Promise.all(['index.aff', 'index.dic'].map(async (f) => {
+    const r = await fetch(`/dictionaries/${lang}/${f}`)
+    if (!r.ok) throw new Error('its files could not be read')
+    return r.text()
+  }))
+}
+
+// load gets the dictionary for lang (the first time) and the word lists
+// for the book at path. It returns false if that language isn't installed:
+// another one is never used instead. The dictionary is only fetched when
+// first needed, so it adds nothing to starting the app.
+export async function load(path, lang) {
+  const info = (await InstalledDictionaries()).find((d) => d.code === lang)
+  if (!info) return false
+  if (!dict || dictLang !== lang) {
+    // Some strict security settings switch it off (Lockdown Mode on a Mac).
+    if (typeof WebAssembly === 'undefined') {
+      throw new Error('spell checking needs WebAssembly, which is switched off on this computer')
+    }
+    const [{ createHunspellFromStrings }, [aff, dic]] = await Promise.all([import('hunspell-wasm'), files(lang)])
+    const made = await createHunspellFromStrings(aff, dic)
+    drop() // the last one; its memory isn't freed by itself
+    dict = made
+    dictLang = lang
   }
   if (path !== ignoreFor) {
     ignoreAll = new Set()
@@ -121,6 +146,18 @@ export async function load(path) {
   bookWords.clear()
   for (const w of lists.personal || []) personal.add(w)
   for (const w of lists.book || []) bookWords.add(w)
+  return true
+}
+
+function drop() {
+  dict?.dispose()
+  dict = null
+  dictLang = ''
+}
+
+// forgetDictionary drops a language that was updated or removed.
+export function forgetDictionary(lang) {
+  if (lang === dictLang) drop()
 }
 
 // inLists: a word added to a list, or ignored, is known as written and
@@ -136,53 +173,35 @@ function inLists(w) {
 // isKnown reports whether a word is spelled right.
 export function isKnown(word) {
   const w = norm(word)
-  return inLists(w) || dict.correct(w)
+  if (inLists(w) || dict.testSpelling(w)) return true
+  // German joins "es" to any word in speech (ist's, wenn's, mir's).
+  return dictLang.startsWith('de') && /.'s$/.test(w) && isKnown(w.slice(0, -2))
 }
 
-// distance counts the edits between two words: a letter added, removed,
-// changed, or two neighbours swapped (each counts 1).
-function distance(a, b) {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i])
-  for (let j = 1; j <= b.length; j++) d[0][j] = j
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
-    }
-  }
-  return d[a.length][b.length]
+// swapped reports whether b is a with two neighbouring letters swapped
+// (a typing slip: "teh", "the").
+function swapped(a, b) {
+  if (a.length !== b.length) return false
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i++
+  return i < a.length - 1 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)
 }
 
-const sameLetters = (a, b) => [...a].sort().join('') === [...b].sort().join('')
 const allCaps = (w) => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase()
 
-// suggest lists likely corrections, best first. nspell's own order puts
-// "Ten" before "The" for "Teh", so they are sorted again: fewest edits
-// first; among those, the same letters in another order (a typing slip),
-// then the same length; acronyms last unless the word is in capitals.
-// Curly apostrophes stay curly if the word had one.
+// suggest lists likely corrections, best first: Hunspell's order, with
+// swapped letters moved to the front ("Teh" gave "Te" before "The") and
+// acronyms to the end, unless the word is in capitals. Sorting them by the
+// number of edits was tried and was worse. Curly apostrophes stay curly if
+// the word had one.
 export function suggest(word) {
   const w = norm(word)
   const lw = w.toLowerCase()
-  const rank = (s, i) => {
-    const ls = s.toLowerCase()
-    return [
-      allCaps(s) && !allCaps(w) ? 1 : 0,
-      distance(lw, ls),
-      sameLetters(lw, ls) ? 0 : 1,
-      ls.length === lw.length ? 0 : 1,
-      i,
-    ]
-  }
+  const rank = (s) => (swapped(lw, s.toLowerCase()) ? 0 : allCaps(s) && !allCaps(w) ? 2 : 1)
   const curly = word.includes('’')
-  return dict.suggest(w)
-    .map((s, i) => ({ s, r: rank(s, i) }))
-    .sort((a, b) => {
-      for (let k = 0; k < a.r.length; k++) if (a.r[k] !== b.r[k]) return a.r[k] - b.r[k]
-      return 0
-    })
-    .map(({ s }) => (curly ? s.replace(/'/g, '’') : s))
+  return dict.getSpellingSuggestions(w)
+    .sort((a, b) => rank(a) - rank(b))
+    .map((s) => (curly ? s.replace(/'/g, '’') : s))
 }
 
 export function ignoreWord(word) {

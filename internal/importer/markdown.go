@@ -11,6 +11,9 @@ import (
 // markdown writes one paragraph as Markdown. Footnotes are numbered from 1
 // in each scene, and their text is kept to go at the end of the scene.
 func (b *builder) markdown(bl Block) string {
+	if bl.Note {
+		return "% " + strings.Join(strings.Fields(bl.PlainText()), " ")
+	}
 	var sb strings.Builder
 	for _, r := range mergeRuns(bl.Runs) {
 		switch {

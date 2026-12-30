@@ -54,3 +54,60 @@ func TestImportBookAt(t *testing.T) {
 		t.Fatalf("recent = %+v", es)
 	}
 }
+
+// A folder of Markdown files becomes a book, and choosing it again reads
+// the files as they are now.
+func TestImportFolder(t *testing.T) {
+	dir := t.TempDir()
+	a := NewApp(filepath.Join(dir, "recent.json"), filepath.Join(dir, "settings.json"))
+	src := filepath.Join(dir, "My Draft")
+	write := func(name, text string) {
+		t.Helper()
+		if err := os.MkdirAll(src, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(src, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("1 Landfall.md", "One two.\n\n![](map.png)\n")
+	write("map.png", "a picture")
+	if _, err := a.PreviewImport(src); err != nil {
+		t.Fatal(err)
+	}
+	write("2 Home.md", "Three.\n")
+	p, err := a.PreviewImport(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Chapters != 2 || p.Words != 3 || p.Images != 1 || p.Title != "My Draft" {
+		t.Fatalf("preview = %+v", p)
+	}
+	info, err := a.ImportBookAt(src, filepath.Join(dir, "Draft"+FileExt), p.Title, "Me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.CloseBook()
+	if s := storyOf(info.Tree); len(s) != 2 || s[0].Title != "Landfall" || s[1].Title != "Home" {
+		t.Fatalf("imported book = %+v", info.Tree)
+	}
+
+	// With a file that links to the others, the author chooses the order,
+	// and the book is made as last previewed.
+	write("main.md", "- [[2 Home]]\n- [[1 Landfall]]\n")
+	if p, err = a.PreviewImport(src); err != nil || p.Index != "main.md" || p.Chapters != 2 {
+		t.Fatalf("preview = %+v, %v", p, err)
+	}
+	if p, err = a.PreviewFolderBy(src, ""); err != nil || p.Index != "" || len(p.IndexFiles) != 1 || p.Chapters != 3 {
+		t.Fatalf("by name = %+v, %v", p, err)
+	}
+	if _, err = a.PreviewFolderBy(src, "main.md"); err != nil {
+		t.Fatal(err)
+	}
+	if info, err = a.ImportBookAt(src, filepath.Join(dir, "Draft 2"+FileExt), "Draft 2", "Me"); err != nil {
+		t.Fatal(err)
+	}
+	if s := storyOf(info.Tree); len(s) != 2 || s[0].Title != "Home" {
+		t.Fatalf("by main.md = %+v", info.Tree)
+	}
+}

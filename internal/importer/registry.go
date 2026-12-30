@@ -3,6 +3,7 @@ package importer
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -15,6 +16,7 @@ type Format struct {
 	ID         string   `json:"id"`         // e.g. "docx"
 	Name       string   `json:"name"`       // shown in menus, e.g. "Word Document (.docx)"
 	Extensions []string `json:"extensions"` // lower case, with the dot
+	Folder     bool     `json:"folder"`     // a folder is chosen, not a file
 	read       Reader
 }
 
@@ -23,6 +25,8 @@ type Format struct {
 var formats = []Format{
 	{ID: "docx", Name: "Word Document (.docx)", Extensions: []string{".docx"}, read: ReadDOCX},
 	{ID: "odt", Name: "OpenDocument Text (.odt)", Extensions: []string{".odt"}, read: ReadODT},
+	{ID: "markdown", Name: "Markdown (.md)", Extensions: []string{".md", ".markdown"}, read: ReadMarkdown},
+	{ID: "mdfolder", Name: "Folder of Markdown Files (Obsidian)", Folder: true, read: ReadMarkdownFolder},
 }
 
 // notSupported names files people may try that can't be read, with what to
@@ -66,8 +70,20 @@ func DialogExtensions(id string) []string {
 	return exts
 }
 
-// Read reads path with the reader for its extension.
+// Read reads path with the reader for its extension, or a folder with the
+// reader for folders.
 func Read(path string) (*Document, error) {
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		for _, f := range formats {
+			if f.Folder {
+				doc, err := f.read(path)
+				if err != nil {
+					return nil, fmt.Errorf("could not read %s: %w", filepath.Base(path), err)
+				}
+				return doc, nil
+			}
+		}
+	}
 	ext := strings.ToLower(filepath.Ext(path))
 	for _, n := range notSupported {
 		if n.Ext == ext {

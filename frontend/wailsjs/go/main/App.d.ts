@@ -13,6 +13,8 @@ export function AddSpellingWord(arg1:string,arg2:boolean):Promise<void>;
 
 export function AppOptions():Promise<Record<string, any>>;
 
+export function AvailableDictionaries():Promise<Array<main.Dictionary>>;
+
 export function BackupInfo():Promise<main.BackupInfo>;
 
 export function BackupNow():Promise<main.BackupStatus>;
@@ -39,6 +41,8 @@ export function DeleteNode(arg1:number):Promise<void>;
 
 export function DemoteToChapter(arg1:number):Promise<store.Node>;
 
+export function DownloadDictionary(arg1:string):Promise<void>;
+
 export function EpubSettings():Promise<main.EpubInfo>;
 
 export function ExportEpub(arg1:main.EpubSettings):Promise<main.ExportResult>;
@@ -57,6 +61,8 @@ export function ImportBookAt(arg1:string,arg2:string,arg3:string,arg4:string):Pr
 
 export function ImportFormats():Promise<Array<importer.Format>>;
 
+export function InstalledDictionaries():Promise<Array<main.Dictionary>>;
+
 export function JoinScenes(arg1:number,arg2:number,arg3:string):Promise<void>;
 
 export function LeaveScene(arg1:number):Promise<void>;
@@ -73,11 +79,15 @@ export function OpenBook():Promise<main.BookInfo>;
 
 export function OpenBookAt(arg1:string):Promise<main.BookInfo>;
 
+export function PreviewFolderBy(arg1:string,arg2:string):Promise<main.ImportPreview>;
+
 export function PreviewImport(arg1:string):Promise<main.ImportPreview>;
 
 export function PromoteToPart(arg1:number,arg2:boolean):Promise<store.Node>;
 
 export function RecentBooks():Promise<Array<recent.Entry>>;
+
+export function RemoveDictionary(arg1:string):Promise<void>;
 
 export function RemoveEpubCover():Promise<void>;
 

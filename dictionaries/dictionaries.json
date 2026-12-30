@@ -1,0 +1,226 @@
+{
+  "format": 1,
+  "languages": [
+    {
+      "code": "nl",
+      "name": "Dutch",
+      "engine": 2,
+      "licence": "BSD or CC BY 3.0",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/nl/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/nl/index.aff",
+        "sha256": "b430d9cf5f4170d9e5072397927e1402b34aa877d1f4c8fbc00dab6370d87312",
+        "size": 46732
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/nl/index.dic",
+        "sha256": "be192fdc36efd39dde0fb9a5a113143e0a906782e81ed68a74a710edced378d0",
+        "size": 2489166
+      }
+    },
+    {
+      "code": "en_AU",
+      "name": "English (Australia)",
+      "engine": 1,
+      "licence": "MIT and BSD",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-AU/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-AU/index.aff",
+        "sha256": "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b",
+        "size": 3086
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-AU/index.dic",
+        "sha256": "aa07c46571f306b79fc1bc534357ed357af15687381b26f891ba66e8a2caed89",
+        "size": 554336
+      }
+    },
+    {
+      "code": "en_CA",
+      "name": "English (Canada)",
+      "engine": 1,
+      "licence": "MIT and BSD",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-CA/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-CA/index.aff",
+        "sha256": "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b",
+        "size": 3086
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-CA/index.dic",
+        "sha256": "53096689870246a78fa408b1e7a8c49bc140bd466a84a384cfb509445fff7173",
+        "size": 551583
+      }
+    },
+    {
+      "code": "en_GB",
+      "name": "English (UK)",
+      "engine": 1,
+      "licence": "MIT and BSD",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-GB/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-GB/index.aff",
+        "sha256": "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b",
+        "size": 3086
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/en-GB/index.dic",
+        "sha256": "869fe17ba4ee4b5401c60a666ee2d6a3dcc237f460b7294435df1cc6a799aa57",
+        "size": 552106
+      }
+    },
+    {
+      "code": "fr_CA",
+      "name": "French (Canada)",
+      "engine": 1,
+      "licence": "MPL 2.0",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/index.aff",
+        "sha256": "05a735d34c912e4e381ff08ee7c747923ccf5cf9dca81d8467982fa1ca51c2b7",
+        "size": 199870
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/index.dic",
+        "sha256": "984e933237bc1224a48f42828233be9b03228260ef67aa8e2bdddcd03a26230d",
+        "size": 1229133
+      }
+    },
+    {
+      "code": "fr",
+      "name": "French (France)",
+      "engine": 1,
+      "licence": "MPL 2.0",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/index.aff",
+        "sha256": "05a735d34c912e4e381ff08ee7c747923ccf5cf9dca81d8467982fa1ca51c2b7",
+        "size": 199870
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/fr/index.dic",
+        "sha256": "984e933237bc1224a48f42828233be9b03228260ef67aa8e2bdddcd03a26230d",
+        "size": 1229133
+      }
+    },
+    {
+      "code": "de",
+      "name": "German (Germany)",
+      "engine": 2,
+      "licence": "GPL 2 or 3",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de/index.aff",
+        "sha256": "57fdd1b16aac2131003c91e0cf2a488becb970382a402a9ce089307301cb3ef0",
+        "size": 19199
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de/index.dic",
+        "sha256": "b5c781a0cf6f285fb6b9b8ab02fbea104b987104a1efdda8a835837e89e3ec77",
+        "size": 1118194
+      }
+    },
+    {
+      "code": "de_AT",
+      "name": "German (Austria)",
+      "engine": 2,
+      "licence": "GPL 2 or 3",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de-AT/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de-AT/index.aff",
+        "sha256": "04ebc966a0b1130d8fc62886bb801e77bf7d6a11accf205954c364d3c0c68864",
+        "size": 19199
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/de-AT/index.dic",
+        "sha256": "02cbbeb74af85497b861b5782413b6c8c8ffab5c9423ef2e92265599b9359870",
+        "size": 1121822
+      }
+    },
+    {
+      "code": "it",
+      "name": "Italian",
+      "engine": 2,
+      "licence": "GPL 3",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/it/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/it/index.aff",
+        "sha256": "5770cd3e16d494c045b4a9a4a9fcd7962577e642d0384a7129c020a12cdd2c79",
+        "size": 70020
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/it/index.dic",
+        "sha256": "b1348fbdb6f441ea9dd7e33b2cfcb96ead39ccd5e48bf894972774cd5aa86abb",
+        "size": 1295754
+      }
+    },
+    {
+      "code": "pt_BR",
+      "name": "Portuguese (Brazil)",
+      "engine": 2,
+      "licence": "LGPL 3 or MPL 2.0",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt/index.aff",
+        "sha256": "a9f3621b94eb4d6838474bf9982027758e77dcb248815f49409b1a4a477dbd27",
+        "size": 979789
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt/index.dic",
+        "sha256": "32e2edd83541d58613bcc83ef731a79aadf85ed57e977a16c6b5f711a7a36cee",
+        "size": 4477692
+      }
+    },
+    {
+      "code": "pt_PT",
+      "name": "Portuguese (Portugal)",
+      "engine": 2,
+      "licence": "GPL 2, LGPL 2.1 or MPL 1.1",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt-PT/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt-PT/index.aff",
+        "sha256": "975a209fcc892cb382fa5f34a28c391a39668661ce373ae071287809c5fcae24",
+        "size": 95089
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/pt-PT/index.dic",
+        "sha256": "fcac21564163586df74ba88cde362bb75560548b35bcaa780558c8f97f43de04",
+        "size": 1475328
+      }
+    },
+    {
+      "code": "es",
+      "name": "Spanish (Spain)",
+      "engine": 1,
+      "licence": "GPL 3, LGPL 3 or MPL 1.1",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es/index.aff",
+        "sha256": "892039d59db11d747061b81c3a92a52d48ba0e055b5835af1943cbd3c2fba85b",
+        "size": 167135
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es/index.dic",
+        "sha256": "907f786a8ceb3456722b20ad91dd4dbe99c5c16e45015ea63155e36f26b06d2c",
+        "size": 706202
+      }
+    },
+    {
+      "code": "es_MX",
+      "name": "Spanish (Mexico)",
+      "engine": 1,
+      "licence": "GPL 3, LGPL 3 or MPL 1.1",
+      "licenceUrl": "https://github.com/wooorm/dictionaries/blob/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es-MX/license",
+      "aff": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es-MX/index.aff",
+        "sha256": "4dc9ddafc140e0fc27a40fe808ff3d77138e12bf3db5748832f03d780aadecfa",
+        "size": 158014
+      },
+      "dic": {
+        "url": "https://raw.githubusercontent.com/wooorm/dictionaries/8cfea406b505e4d7df52d5a19bce525df98c54ab/dictionaries/es-MX/index.dic",
+        "sha256": "bfb17f2e285505fbe7a2d8c1785906e7ed2cd7f6fd6182afb9d8ac0e7e16d202",
+        "size": 714044
+      }
+    }
+  ]
+}

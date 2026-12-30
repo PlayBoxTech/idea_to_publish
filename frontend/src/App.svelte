@@ -3,14 +3,17 @@
     NewBook, OpenBook, SaveBookAs, CloseBook, Book, SetMeta,
     AddNode, RenameNode, DeleteNode, MoveNode, MoveNodeTo, PromoteToPart, DemoteToChapter,
     OpenBookAt, RecentBooks, ForgetRecent, Version,
-    AppOptions, SetAppOptions, SetClosedNodes, ChooseImportFile, ImportBook, ImportFormats,
+    AppOptions, SetAppOptions, SetClosedNodes, ChooseImportFile, PreviewFolderBy, ImportBook, ImportFormats,
     BackupNow, BackupInfo, ChooseBackupFolder, SameDriveAsBook, RestoreBackup, SetEditState,
-    BookOptions, SetBookOptions, NeedsSetup, FinishSetup, ChooseBooksFolder, SystemTheme, Theme,
+    BookOptions, SetBookOptions, InstalledDictionaries, NeedsSetup, FinishSetup, ChooseBooksFolder, SystemTheme, Theme,
     TextStyles, ChooseFontFile, SetTextStyles, TextStyleUses, StartFile,
   } from '../wailsjs/go/main/App'
   import { applyTextStyles, fontCss, loadFont } from './lib/charstyles.js'
   import ExportEpub from './lib/ExportEpub.svelte'
   import SpellCheck from './lib/SpellCheck.svelte'
+  import Dictionaries from './lib/Dictionaries.svelte'
+  import MissingLanguage from './lib/MissingLanguage.svelte'
+  import { languageName } from './lib/languages.js'
   import Notes from './lib/Notes.svelte'
   import { tick, untrack } from 'svelte'
   import appIcon from './assets/appicon.png' // the 1024 px app icon
@@ -42,6 +45,8 @@
   let confirmDelete = $state(null) // node waiting for delete confirmation
   let confirmPromote = $state(null) // chapter with scenes waiting to become a part
   let exportEpubOpen = $state(false) // Publish → Export ePub…
+  let dictionariesOpen = $state(false) // Tools → Dictionaries…
+  let languages = $state([]) // the spelling languages on this computer
   let spellFor = $state('') // the book Tools → Check Spelling is open for ('' = closed)
   let recent = $state([]) // [{ path, title, opened, exists }], newest first
   let appOptions = $state({}) // App Options by name, e.g. { 'author.name': 'Jane' }
@@ -52,6 +57,20 @@
   let lastBackup = $state(null) // the last backup's BackupStatus, for the header
 
   const lastBook = $derived(recent.find((r) => r.exists))
+  // The other recent books with the same title as r (a restored backup, a
+  // Save As copy). When there are some, the title alone doesn't say which.
+  function twins(r) {
+    const shown = (b) => b.title || fileName(b.path)
+    return recent.filter((b) => b !== r && b.exists && shown(b) === shown(r))
+  }
+  // Which file Continue means: its name, or its folder's if the file names
+  // are the same too. "" when the title is enough.
+  const lastBookFile = $derived.by(() => {
+    const others = lastBook ? twins(lastBook) : []
+    if (!others.length) return ''
+    const name = fileName(lastBook.path)
+    return others.some((b) => fileName(b.path) === name) ? `in ${fileName(folder(lastBook.path))}` : name
+  })
 
   async function loadRecent() {
     try {
@@ -130,8 +149,21 @@
       bookOwn = {}
       return
     }
-    BookOptions().then((i) => { if (book?.path === path) bookOwn = i.own || {} }).catch(() => (bookOwn = {}))
+    missingLang = ''
+    BookOptions().then((i) => {
+      if (book?.path !== path) return
+      bookOwn = i.own || {}
+      checkLanguage(path, bookOwn['spelling.language'] ?? i.app['spelling.language'])
+    }).catch(() => (bookOwn = {}))
   })
+
+  // When a book opens: is the dictionary for its language on this computer?
+  // If not, MissingLanguage offers to download it.
+  let missingLang = $state('')
+  async function checkLanguage(path, lang) {
+    await loadLanguages()
+    if (book?.path === path && lang && languages.length && !languages.some((l) => l.code === lang)) missingLang = lang
+  }
   // The open book's text styles (character fonts, Book Options → Fonts),
   // read when a book opens; their fonts are put into the page at once.
   let textStyles = $state([])
@@ -165,7 +197,22 @@
   // Options kept for a feature not built yet: shown greyed out, not changeable.
   const NOT_YET = new Set(['spelling.as_you_type'])
 
-  const optionText = (name, v) => OPTION_TEXT[name]?.[String(v)] ?? String(v)
+  const loadLanguages = () => InstalledDictionaries().then((l) => (languages = l || [])).catch(() => {})
+  loadLanguages()
+
+  // useLanguage makes code the language for every book (App Options). With
+  // App Options open it is only chosen there, and Save saves it.
+  async function useLanguage(code) {
+    if (optionsDialog) {
+      optionsDialog['spelling.language'] = code
+      return false
+    }
+    await SetAppOptions({ 'spelling.language': code })
+    await loadAppOptions()
+    return true
+  }
+
+  const optionText = (name, v) => name === 'spelling.language' ? languageName(v, languages) : OPTION_TEXT[name]?.[String(v)] ?? String(v)
 
   async function openBookOptions(tab) {
     if (!book) return
@@ -265,6 +312,7 @@
   let importFormats = $state([])
   ImportFormats().then((f) => (importFormats = f || [])).catch(() => {})
   const importNames = $derived(importFormats.map((f) => f.name).join(", "))
+  const folderFormat = $derived(importFormats.find((f) => f.folder))
 
   const tree = $derived(book ? book.tree : [])
 
@@ -339,16 +387,29 @@
     if (mode === 'import') chooseImport()
   }
 
-  // Asks for the file to import and shows what it will make. Title and
-  // author are filled in from the file (and can still be changed).
-  async function chooseImport() {
+  // Asks for the file (or folder) to import and shows what it will make.
+  // Title and author are filled in from it (and can still be changed).
+  async function chooseImport(formatId = newDialog.formatId) {
     const d = newDialog
     await guard(async () => {
-      const p = await ChooseImportFile(d.formatId || '')
+      const p = await ChooseImportFile(formatId || '')
       if (!p || newDialog !== d) return // cancelled, or the dialog was closed
       d.preview = p
       d.title = p.title || p.name.replace(/\.[^.]+$/, '')
       if (p.author) d.author = p.author
+    })
+  }
+
+  // A folder with a file that links to the others: use its order, or the
+  // file names' ('').
+  async function setImportOrder(index) {
+    const d = newDialog
+    const old = d.preview
+    await guard(async () => {
+      const p = await PreviewFolderBy(old.path, index)
+      if (newDialog !== d || d.preview !== old) return
+      d.preview = p
+      if (d.title === old.title) d.title = p.title // not if the author typed one
     })
   }
 
@@ -409,6 +470,7 @@
       'author.name': (optionsDialog['author.name'] || '').trim(),
       'books.folder': (optionsDialog['books.folder'] || '').trim(),
       'appearance.theme': optionsDialog['appearance.theme'] || 'system',
+      'spelling.language': optionsDialog['spelling.language'] || 'en_US',
       'spelling.as_you_type': !!optionsDialog['spelling.as_you_type'],
       'editor.formatting_marks': optionsDialog['editor.formatting_marks'] || 'hidden',
       'backup.folder': (optionsDialog['backup.folder'] || '').trim(),
@@ -561,6 +623,7 @@
     bookOptions: openBookOptions,
     exportEpub: () => book && (exportEpubOpen = true),
     checkSpelling,
+    dictionaries: () => (dictionariesOpen = true),
     backupNow,
     restoreBackup,
   }
@@ -891,7 +954,7 @@
       <div class="buttons">
         {#if lastBook}
           <button class="primary" onclick={() => openPath(lastBook.path)} title={lastBook.path}>
-            Continue “{lastBook.title || fileName(lastBook.path)}”
+            Continue “{lastBook.title || fileName(lastBook.path)}”{lastBookFile ? ` (${lastBookFile})` : ''}
           </button>
           <button onclick={() => startNew()}>New book</button>
         {:else}
@@ -908,7 +971,7 @@
               <li class:missing={!r.exists}>
                 <button class="open" disabled={!r.exists} onclick={() => openPath(r.path)} title={r.path}>
                   <span class="rtitle">{r.title || fileName(r.path)}</span>
-                  <span class="dim rpath">{r.exists ? folder(r.path) : 'File not found: ' + r.path}</span>
+                  <span class="dim rpath">{r.exists ? (twins(r).length ? fileName(r.path) + ' · ' : '') + folder(r.path) : 'File not found: ' + r.path}</span>
                 </button>
                 <span class="dim rwhen">{when(r.opened)}</span>
                 <button class="icon" title="Remove from this list (the file is not deleted)"
@@ -1052,16 +1115,28 @@
     </fieldset>
     {#if newDialog.mode === 'import'}
       <div class="importfile">
-        <button onclick={chooseImport}>Choose file…</button>
-        <span class:dim={!newDialog.preview}>{newDialog.preview ? newDialog.preview.name : 'No file chosen'}</span>
+        <button onclick={() => chooseImport(newDialog.formatId === folderFormat?.id ? '' : newDialog.formatId)}>Choose file…</button>
+        {#if folderFormat}
+          <button onclick={() => chooseImport(folderFormat.id)} title={folderFormat.name}>Choose folder…</button>
+        {/if}
+        <span class:dim={!newDialog.preview}>{newDialog.preview ? newDialog.preview.name : 'Nothing chosen'}</span>
       </div>
       {#if newDialog.preview}
+        {#if newDialog.preview.indexFiles?.length}
+          <label for="import-order">Do you have one file that links to the others, in order?</label>
+          <select id="import-order" value={newDialog.preview.index} onchange={(e) => setImportOrder(e.currentTarget.value)}>
+            {#each newDialog.preview.indexFiles as name}
+              <option value={name}>Yes: {name}</option>
+            {/each}
+            <option value="">No, go by the file names</option>
+          </select>
+        {/if}
         <p class="importsum">Will make {importSummary(newDialog.preview)}.</p>
         {#each newDialog.preview.notes || [] as note}
           <p class="importnote">{note}</p>
         {/each}
       {:else}
-        <p class="dim importhint">{importNames}. Headings become chapters (and parts), and scene breaks such as *** split chapters into scenes.</p>
+        <p class="dim importhint">{importNames}. Headings become chapters (and parts), and scene breaks such as *** split chapters into scenes. In a folder, each file is a chapter.</p>
       {/if}
     {/if}
     <p class="dim">Next you will choose where to save the book file.</p>
@@ -1109,15 +1184,17 @@
       <p class="dim hint-small">New Book and Open start in this folder.</p>
       <p class="setupagain"><button class="link small" onclick={runSetupAgain}>Run the setup wizard again…</button></p>
     {:else if optionsTab === 'writing'}
-      <label for="opt-lang" class="unavailable-label">Spelling language</label>
-      <select id="opt-lang" bind:value={optionsDialog['spelling.language']} disabled>
-        <option value="en_US">English (US)</option>
+      <label for="opt-lang">Spelling language</label>
+      <select id="opt-lang" bind:value={optionsDialog['spelling.language']}>
+        {@render languageChoices(optionsDialog['spelling.language'])}
       </select>
+      <button class="link small" onclick={() => (dictionariesOpen = true)}>More languages…</button>
+      {#if book && 'spelling.language' in bookOwn}<p class="override">{book.meta.title || 'This book'} uses its own value: {optionText('spelling.language', bookOwn['spelling.language'])}. <button class="link small" onclick={() => { optionsDialog = null; openBookOptions() }}>Book Options…</button></p>{/if}
       <label class="check unavailable">
         <input type="checkbox" bind:checked={optionsDialog['spelling.as_you_type']} disabled={NOT_YET.has('spelling.as_you_type')} />
         Check spelling as you type
       </label>
-      <p class="dim hint-small">Not available yet: spell checking comes in a later version.</p>
+      <p class="dim hint-small">Not available yet. For now, use Tools → Check Spelling (F7).</p>
       <fieldset class="marksopt">
         <legend>Formatting marks</legend>
         <label class="check"><input type="radio" value="hidden" bind:group={optionsDialog['editor.formatting_marks']} />
@@ -1212,6 +1289,11 @@
   </Modal>
 {/if}
 
+{#snippet languageChoices(chosen)}
+  {#each languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+  {#if !languages.some((l) => l.code === chosen)}<option value={chosen}>{languageName(chosen)} (not installed)</option>{/if}
+{/snippet}
+
 {#snippet follows(name)}
   {#if name in bookOptsDialog.own}
     <p class="setfor"><span class="dot">●</span> Set for this book
@@ -1234,13 +1316,21 @@
     </div>
     <div class="tabbody">
     {#if bookOptsDialog.tab === 'writing'}
+      <div class="bookopt" class:own={'spelling.language' in bookOptsDialog.own}>
+        <label for="bopt-lang">Spelling language</label>
+        <select id="bopt-lang" value={bv('spelling.language')} onchange={(e) => setBv('spelling.language', e.currentTarget.value)}>
+          {@render languageChoices(bv('spelling.language'))}
+        </select>
+        <button class="link small" onclick={() => (dictionariesOpen = true)}>More languages…</button>
+        {@render follows('spelling.language')}
+      </div>
       <div class="bookopt">
         <label class="check unavailable">
           <input type="checkbox" checked={bv('spelling.as_you_type')} disabled={NOT_YET.has('spelling.as_you_type')}
             onchange={(e) => setBv('spelling.as_you_type', e.currentTarget.checked)} />
           Check spelling as you type
         </label>
-        <p class="dim following">Not available yet: spell checking comes in a later version.</p>
+        <p class="dim following">Not available yet. For now, use Tools → Check Spelling (F7).</p>
       </div>
       <div class="bookopt" class:own={'editor.formatting_marks' in bookOptsDialog.own}>
         <fieldset class="marksopt">
@@ -1342,8 +1432,12 @@
 {/if}
 
 {#if book && spellFor === book.path}
-  <SpellCheck {tree} bookPath={book.path} {selectedId} onerror={fail} onclose={() => (spellFor = '')}
-    open={(id) => { keepFocusFor(id); selectedId = id }} />
+  {#key opt('spelling.language')}
+    <SpellCheck {tree} bookPath={book.path} {selectedId} onerror={fail} onclose={() => (spellFor = '')}
+      lang={opt('spelling.language')} langName={languageName(opt('spelling.language'), languages)}
+      ondictionaries={() => (dictionariesOpen = true)}
+      open={(id) => { keepFocusFor(id); selectedId = id }} />
+  {/key}
 {/if}
 
 {#if exportEpubOpen && book}
@@ -1371,6 +1465,16 @@
       <button class="primary danger-fill" onclick={doDelete}>Delete</button>
     {/snippet}
   </Modal>
+{/if}
+
+{#if book && missingLang && !showSetup}
+  <MissingLanguage lang={missingLang} name={languageName(missingLang)}
+    ondownloaded={loadLanguages} onclose={() => (missingLang = '')} />
+{/if}
+
+{#if dictionariesOpen}
+  <Dictionaries current={(optionsDialog || appOptions)['spelling.language']} onuse={bookOptsDialog ? null : useLanguage}
+    onchange={loadLanguages} onclose={() => (dictionariesOpen = false)} />
 {/if}
 
 <style>
@@ -1489,7 +1593,6 @@
   .following, .setfor { font-size: 12px; margin: 4px 0 0; }
   .following { opacity: 0.7; }
   label.check.unavailable:has(input:disabled) { opacity: 0.5; cursor: default; }
-  .unavailable-label, #opt-lang { opacity: 0.5; }
   .setupagain { margin: 18px 0 0; }
   .appearance-head { font-weight: 600; margin: 14px 0 8px; }
   .setfor .dot { color: var(--accent); }

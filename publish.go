@@ -51,8 +51,11 @@ type ExportResult struct {
 
 func (a *App) defaultEpubSettings() EpubSettings {
 	lang := strings.ReplaceAll(a.optString(settings.SpellingLanguage), "_", "-")
-	if lang == "" {
+	switch lang { // the window's list has these with their country
+	case "":
 		lang = "en-US"
+	case "de", "es", "fr", "it", "nl":
+		lang += "-" + strings.ToUpper(lang)
 	}
 	return EpubSettings{Language: lang, Contents: true, Footnotes: epub.NotesChapter}
 }

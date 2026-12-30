@@ -2,7 +2,7 @@
 # Makes the Linux download: build/bin/idea-to-press-<version>-linux-<arch>.tar.gz,
 # holding the program, install.sh and the files it installs.
 #
-#   wails build -tags webkit2_41 && build/linux/package.sh
+# Run by release.sh, which builds the program for it first.
 #
 # Don't use wails build -clean: it empties build/bin, books and all.
 set -e
@@ -13,9 +13,22 @@ name=idea-to-press
 prog=$root/build/bin/$name
 
 if [ ! -x "$prog" ]; then
-	echo "build/bin/$name not found: build it first (wails build -tags webkit2_41)." >&2
+	echo "build/bin/$name not found: build it first (build/linux/release.sh)." >&2
 	exit 1
 fi
+
+# Refuse a program that wouldn't start on every 64-bit processor: one built
+# on a Linux made for newer ones (CachyOS), or with GOAMD64 set higher.
+command -v readelf >/dev/null || { echo "readelf (binutils) is needed to check the program." >&2; exit 1; }
+isa=$(LC_ALL=C readelf -n "$prog" 2>/dev/null | sed -n 's/.*x86 ISA needed: //p')
+goamd64=$(go version -m "$prog" | sed -n 's/.*GOAMD64=//p')
+case "$isa $goamd64" in
+*v[2-9]*)
+	echo "build/bin/$name would not start on older processors (needs: $isa; Go: $goamd64)." >&2
+	echo "Build it with build/linux/release.sh instead." >&2
+	exit 1
+	;;
+esac
 
 version=$(sed -n 's/^[[:space:]]*Version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$root/version.go")
 [ -n "$version" ] || { echo "Version not found in version.go." >&2; exit 1; }

@@ -23,6 +23,6 @@
     "@lezer/highlight": "^1.2.5",
     "codemirror": "^6.0.2",
     "diff": "^9.0.0",
-    "nspell": "^2.1.5"
+    "hunspell-wasm": "0.3.0"
   }
 }

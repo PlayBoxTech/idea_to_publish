@@ -1,7 +1,8 @@
 // Package importer makes a new book from a file written in another program.
 //
-// Each format has a Reader (docx.go for Word, odt.go for OpenDocument) that turns its file into a
-// Document: the same simple form for every format. Build then turns a
+// Each format has a Reader (docx.go for Word, odt.go for OpenDocument,
+// mdread.go and mdfolder.go for Markdown and Obsidian) that turns its file
+// into a Document: the same simple form for every format. Build then turns a
 // Document into parts, chapters and scenes in Markdown, so that logic is
 // written (and tested) once. To add a format, write a Reader and add it to
 // the formats list in registry.go; the menu, the welcome screen and the file
@@ -20,6 +21,10 @@ type Document struct {
 	// Notes says what could not be brought across, e.g.
 	// "3 comments were left out". Shown before importing.
 	Notes []string
+	// For a folder: the files that link to the others, and the one whose
+	// order was used ("" = the file names' order).
+	IndexFiles []string
+	Index      string
 }
 
 // BlockKind says what a Block is.
@@ -36,6 +41,8 @@ const (
 type Block struct {
 	Kind  BlockKind
 	Level int    // headings: 1 = top
+	Role  int    // headings: rolePart, roleChapter… if the reader knows; else Build decides
+	Note  bool   // the author's note to self, not part of the text (a % line)
 	Style string // the paragraph style's name in the source, e.g. "Quote"
 	Quote bool   // a block quotation
 	List  bool   // an item in a bulleted or numbered list

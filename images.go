@@ -8,7 +8,7 @@ import (
 	"ideatopress/internal/store"
 )
 
-// imageHandler serves the open book's pictures (and fonts, see serveFont) to the page at
+// imageHandler serves the open book's pictures (and fonts, see serveFont, and dictionaries, see serveDictionary) to the page at
 // /images/<name>, the same path scene Markdown uses (![](images/name.png)),
 // so the editor can show them. Anything else is not found.
 type imageHandler struct{ app *App }
@@ -16,6 +16,10 @@ type imageHandler struct{ app *App }
 func (h imageHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if id, ok := strings.CutPrefix(r.URL.Path, "/fonts/"); ok {
 		h.serveFont(w, r, id)
+		return
+	}
+	if rest, ok := strings.CutPrefix(r.URL.Path, "/dictionaries/"); ok {
+		h.serveDictionary(w, r, rest)
 		return
 	}
 	name, ok := strings.CutPrefix(r.URL.Path, "/"+store.ImagePrefix)

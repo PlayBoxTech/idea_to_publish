@@ -1,0 +1,201 @@
+diff --color -ru a/internal/frontend/desktop/linux/frontend.go b/internal/frontend/desktop/linux/frontend.go
+--- a/internal/frontend/desktop/linux/frontend.go	2026-12-29 19:58:26.690344989 -0600
++++ b/internal/frontend/desktop/linux/frontend.go	2026-12-29 19:58:26.692395539 -0600
+@@ -178,6 +178,12 @@
+ 			_ = os.Setenv("GDK_BACKEND", "x11")
+ 		}
+ 
++		// PATCHED (Idea to Press): lets GTK use the desktop's own file windows
++		// (see Opendialog). GTK_USE_PORTAL=0 keeps GTK's.
++		if os.Getenv("GTK_USE_PORTAL") == "" {
++			_ = os.Setenv("GTK_USE_PORTAL", "1")
++		}
++
+ 		if ok := C.gtk_init_check(nil, nil); ok != 1 {
+ 			panic(errors.New("failed to init GTK"))
+ 		}
+diff --color -ru a/internal/frontend/desktop/linux/gtk.go b/internal/frontend/desktop/linux/gtk.go
+--- a/internal/frontend/desktop/linux/gtk.go	2026-12-29 19:58:26.690380179 -0600
++++ b/internal/frontend/desktop/linux/gtk.go	2026-12-29 19:58:26.692416389 -0600
+@@ -50,6 +50,9 @@
+ 	// "not responding" dialog.
+ 
+ 	item := gtkSignalToMenuItem[(*C.GtkWidget)(gtkWidget)]
++	if item == nil { // PATCHED (Idea to Press): an item from a replaced menu
++		return
++	}
+ 	switch item.Type {
+ 	case menu.CheckboxType:
+ 		item.Checked = !item.Checked
+diff --color -ru a/internal/frontend/desktop/linux/menu.go b/internal/frontend/desktop/linux/menu.go
+--- a/internal/frontend/desktop/linux/menu.go	2026-12-29 19:58:26.690579089 -0600
++++ b/internal/frontend/desktop/linux/menu.go	2026-12-29 19:58:26.692473749 -0600
+@@ -14,6 +14,7 @@
+ static GtkMenuShell *toGtkMenuShell(void *pointer) { return (GTK_MENU_SHELL(pointer)); }
+ static GtkCheckMenuItem *toGtkCheckMenuItem(void *pointer) { return (GTK_CHECK_MENU_ITEM(pointer)); }
+ static GtkRadioMenuItem *toGtkRadioMenuItem(void *pointer) { return (GTK_RADIO_MENU_ITEM(pointer)); }
++static GtkBox *toGtkBox(void *pointer) { return (GTK_BOX(pointer)); } // PATCHED (Idea to Press)
+ 
+ extern void handleMenuItemClick(void*);
+ 
+@@ -50,17 +51,39 @@
+ var gtkSignalToMenuItem map[*C.GtkWidget]*menu.MenuItem
+ 
+ func (f *Frontend) MenuSetApplicationMenu(menu *menu.Menu) {
+-	f.mainWindow.SetApplicationMenu(menu)
++	invokeOnMainThread(func() { f.mainWindow.SetApplicationMenu(menu) }) // PATCHED (Idea to Press)
+ }
+ 
++// PATCHED (Idea to Press): run on the GTK main thread, since it is called
++// from Go goroutines.
+ func (f *Frontend) MenuUpdateApplicationMenu() {
+-	f.mainWindow.SetApplicationMenu(f.mainWindow.applicationMenu)
++	invokeOnMainThread(func() {
++		f.mainWindow.SetApplicationMenu(f.mainWindow.applicationMenu)
++	})
+ }
+ 
+ func (w *Window) SetApplicationMenu(inmenu *menu.Menu) {
+ 	if inmenu == nil {
+ 		return
+ 	}
++	// PATCHED (Idea to Press): upstream never kept the menu, so
++	// MenuUpdateApplicationMenu always passed nil and did nothing.
++	w.applicationMenu = inmenu
++
++	// PATCHED (Idea to Press): upstream built a new menu bar here but never
++	// put it in a window that was already showing, so the old one stayed,
++	// and its items no longer matched the click handler's map. Take the old
++	// menu bar and its shortcuts out, and put the new one in its place.
++	shown := w.menubar != nil && C.gtk_widget_get_parent(w.menubar) != nil
++	if w.menubar != nil {
++		C.gtk_widget_destroy(w.menubar)
++		w.menubar = nil
++	}
++	if w.accels != nil {
++		C.gtk_window_remove_accel_group(w.asGTKWindow(), w.accels)
++		C.g_object_unref(C.gpointer(unsafe.Pointer(w.accels)))
++		w.accels = nil
++	}
+ 
+ 	// Setup accelerator group
+ 	w.accels = C.gtk_accel_group_new()
+@@ -80,6 +103,13 @@
+ 	processMenu(w, inmenu)
+ 
+ 	C.gtk_widget_show(w.menubar)
++	if shown {
++		// The window's own show_all, which shows the first menu bar's
++		// headings, has already run, so show this one's ourselves.
++		C.gtk_widget_show_all(w.menubar)
++		C.gtk_box_pack_start(C.toGtkBox(unsafe.Pointer(w.vbox)), w.menubar, 0, 0, 0)
++		C.gtk_box_reorder_child(C.toGtkBox(unsafe.Pointer(w.vbox)), w.menubar, 0)
++	}
+ }
+ 
+ func processMenu(window *Window, menu *menu.Menu) {
+diff --color -ru a/internal/frontend/desktop/linux/window.c b/internal/frontend/desktop/linux/window.c
+--- a/internal/frontend/desktop/linux/window.c	2026-12-29 19:58:26.691217749 -0600
++++ b/internal/frontend/desktop/linux/window.c	2026-12-29 19:58:26.692631189 -0600
+@@ -757,6 +757,42 @@
+     free(filters);
+ }
+ 
++// PATCHED (Idea to Press): the version of the desktop's own file window
++// (the FileChooser portal), 0 if there is none. Asked before using it: GTK
++// treats a portal without file windows as one the user cancelled.
++static guint filePortalVersion()
++{
++    const char *use = g_getenv("GTK_USE_PORTAL");
++    if (use == NULL || use[0] != '1')
++    {
++        return 0;
++    }
++    guint version = 0;
++    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
++    if (bus == NULL)
++    {
++        return 0;
++    }
++    GVariant *reply = g_dbus_connection_call_sync(
++        bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
++        "org.freedesktop.DBus.Properties", "Get",
++        g_variant_new("(ss)", "org.freedesktop.portal.FileChooser", "version"),
++        G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 3000, NULL, NULL);
++    if (reply != NULL)
++    {
++        GVariant *value = NULL;
++        g_variant_get(reply, "(v)", &value);
++        if (g_variant_is_of_type(value, G_VARIANT_TYPE_UINT32))
++        {
++            version = g_variant_get_uint32(value);
++        }
++        g_variant_unref(value);
++        g_variant_unref(reply);
++    }
++    g_object_unref(bus);
++    return version;
++}
++
+ void Opendialog(void *data)
+ {
+     struct OpenFileDialogOptions *options = data;
+@@ -765,12 +801,26 @@
+     {
+         label = "_Save";
+     }
+-    GtkWidget *dlgWidget = gtk_file_chooser_dialog_new(options->title, options->window, options->action,
+-                                                       "_Cancel", GTK_RESPONSE_CANCEL,
+-                                                       label, GTK_RESPONSE_ACCEPT,
+-                                                       NULL);
+-
+-    GtkFileChooser *fc = GTK_FILE_CHOOSER(dlgWidget);
++    // PATCHED (Idea to Press): the desktop's own file window (Plasma's,
++    // GNOME's…) if it has one, else GTK's. Choosing folders needs version 3.
++    GtkWidget *dlgWidget = NULL;
++    GtkFileChooserNative *native = NULL;
++    GtkFileChooser *fc;
++    guint needed = options->action == GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER ? 3 : 1;
++    if (filePortalVersion() >= needed)
++    {
++        native = gtk_file_chooser_native_new(options->title, options->window, options->action, NULL, NULL);
++        gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(native), TRUE);
++        fc = GTK_FILE_CHOOSER(native);
++    }
++    else
++    {
++        dlgWidget = gtk_file_chooser_dialog_new(options->title, options->window, options->action,
++                                                "_Cancel", GTK_RESPONSE_CANCEL,
++                                                label, GTK_RESPONSE_ACCEPT,
++                                                NULL);
++        fc = GTK_FILE_CHOOSER(dlgWidget);
++    }
+     // filters
+     if (options->filters != 0)
+     {
+@@ -815,7 +865,8 @@
+         }
+     }
+ 
+-    gint response = gtk_dialog_run(GTK_DIALOG(dlgWidget));
++    gint response = native != NULL ? gtk_native_dialog_run(GTK_NATIVE_DIALOG(native))
++                                   : gtk_dialog_run(GTK_DIALOG(dlgWidget));
+ 
+     // Max 1024 files to select
+     char **result = calloc(1024, sizeof(char *));
+@@ -861,7 +912,14 @@
+         }
+         freeFileFilterArray(options->filters);
+     }
+-    gtk_widget_destroy(dlgWidget);
++    if (native != NULL)
++    {
++        g_object_unref(native);
++    }
++    else
++    {
++        gtk_widget_destroy(dlgWidget);
++    }
+     free(options->title);
+ }
+ 

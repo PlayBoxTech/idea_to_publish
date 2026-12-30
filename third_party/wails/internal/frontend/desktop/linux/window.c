@@ -757,6 +757,42 @@ void freeFileFilterArray(GtkFileFilter **filters)
     free(filters);
 }
 
+// PATCHED (Idea to Press): the version of the desktop's own file window
+// (the FileChooser portal), 0 if there is none. Asked before using it: GTK
+// treats a portal without file windows as one the user cancelled.
+static guint filePortalVersion()
+{
+    const char *use = g_getenv("GTK_USE_PORTAL");
+    if (use == NULL || use[0] != '1')
+    {
+        return 0;
+    }
+    guint version = 0;
+    GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, NULL);
+    if (bus == NULL)
+    {
+        return 0;
+    }
+    GVariant *reply = g_dbus_connection_call_sync(
+        bus, "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+        "org.freedesktop.DBus.Properties", "Get",
+        g_variant_new("(ss)", "org.freedesktop.portal.FileChooser", "version"),
+        G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 3000, NULL, NULL);
+    if (reply != NULL)
+    {
+        GVariant *value = NULL;
+        g_variant_get(reply, "(v)", &value);
+        if (g_variant_is_of_type(value, G_VARIANT_TYPE_UINT32))
+        {
+            version = g_variant_get_uint32(value);
+        }
+        g_variant_unref(value);
+        g_variant_unref(reply);
+    }
+    g_object_unref(bus);
+    return version;
+}
+
 void Opendialog(void *data)
 {
     struct OpenFileDialogOptions *options = data;
@@ -765,12 +801,26 @@ void Opendialog(void *data)
     {
         label = "_Save";
     }
-    GtkWidget *dlgWidget = gtk_file_chooser_dialog_new(options->title, options->window, options->action,
-                                                       "_Cancel", GTK_RESPONSE_CANCEL,
-                                                       label, GTK_RESPONSE_ACCEPT,
-                                                       NULL);
-
-    GtkFileChooser *fc = GTK_FILE_CHOOSER(dlgWidget);
+    // PATCHED (Idea to Press): the desktop's own file window (Plasma's,
+    // GNOME's…) if it has one, else GTK's. Choosing folders needs version 3.
+    GtkWidget *dlgWidget = NULL;
+    GtkFileChooserNative *native = NULL;
+    GtkFileChooser *fc;
+    guint needed = options->action == GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER ? 3 : 1;
+    if (filePortalVersion() >= needed)
+    {
+        native = gtk_file_chooser_native_new(options->title, options->window, options->action, NULL, NULL);
+        gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(native), TRUE);
+        fc = GTK_FILE_CHOOSER(native);
+    }
+    else
+    {
+        dlgWidget = gtk_file_chooser_dialog_new(options->title, options->window, options->action,
+                                                "_Cancel", GTK_RESPONSE_CANCEL,
+                                                label, GTK_RESPONSE_ACCEPT,
+                                                NULL);
+        fc = GTK_FILE_CHOOSER(dlgWidget);
+    }
     // filters
     if (options->filters != 0)
     {
@@ -815,7 +865,8 @@ void Opendialog(void *data)
         }
     }
 
-    gint response = gtk_dialog_run(GTK_DIALOG(dlgWidget));
+    gint response = native != NULL ? gtk_native_dialog_run(GTK_NATIVE_DIALOG(native))
+                                   : gtk_dialog_run(GTK_DIALOG(dlgWidget));
 
     // Max 1024 files to select
     char **result = calloc(1024, sizeof(char *));
@@ -861,7 +912,14 @@ void Opendialog(void *data)
         }
         freeFileFilterArray(options->filters);
     }
-    gtk_widget_destroy(dlgWidget);
+    if (native != NULL)
+    {
+        g_object_unref(native);
+    }
+    else
+    {
+        gtk_widget_destroy(dlgWidget);
+    }
     free(options->title);
 }
 

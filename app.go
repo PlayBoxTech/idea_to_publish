@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"ideatopress/internal/dictionary"
 	"ideatopress/internal/importer"
 	"ideatopress/internal/recent"
 	"ideatopress/internal/settings"
@@ -30,7 +31,8 @@ var errNoBook = errors.New("no book is open")
 // App holds the open book and is bound to the frontend: every exported
 // method can be called from JavaScript.
 type App struct {
-	wordsFile string // the personal spelling list, beside settings.json
+	wordsFile string       // the personal spelling list, beside settings.json
+	dicts     dictionaries // the downloaded spelling dictionaries, beside it too
 	ctx       context.Context
 	mu        sync.Mutex
 	book      *store.Book
@@ -70,6 +72,10 @@ func NewApp(recentFile, settingsFile string) *App {
 		recent:    recent.New(recentFile),
 		settings:  settings.New(settingsFile),
 		wordsFile: filepath.Join(filepath.Dir(settingsFile), "words.txt"),
+		dicts: dictionaries{store: dictionary.Store{
+			Dir:   filepath.Join(filepath.Dir(settingsFile), "dictionaries"),
+			Agent: "IdeaToPress/" + Version,
+		}},
 	}
 }
 

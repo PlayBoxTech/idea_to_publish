@@ -2,8 +2,9 @@
   // The first-run wizard: shown once, before settings.json exists. It only
   // sets App Options, so everything here can be changed there later.
   // onfinish(values) gets the choices, or null when setup was skipped.
-  import { ChooseBooksFolder, SystemTheme } from '../../wailsjs/go/main/App'
+  import { ChooseBooksFolder, SystemTheme, InstalledDictionaries } from '../../wailsjs/go/main/App'
   import { applyTheme } from './theme.js'
+  import { languageName } from './languages.js'
   import appIcon from '../assets/appicon.png'
   import ThemePicker from './ThemePicker.svelte'
 
@@ -11,6 +12,8 @@
 
   const PAGES = ['welcome', 'you', 'writing', 'appearance', 'done']
   let page = $state(0)
+  let languages = $state([{ code: 'en_US', name: 'English (US)' }])
+  InstalledDictionaries().then((l) => (languages = l)).catch(() => {})
   let v = $state({
     'author.name': defaults['author.name'] || '',
     'books.folder': defaults['books.folder'] || '',
@@ -98,17 +101,21 @@
         <p class="dim hint">New Book and Open start in this folder.</p>
       {:else if PAGES[page] === 'writing'}
         <h2>Writing</h2>
+        <label for="w-lang">Spelling language</label>
+        <select id="w-lang" bind:value={v['spelling.language']}>
+          {#each languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+          {#if !languages.some((l) => l.code === v['spelling.language'])}
+            <option value={v['spelling.language']}>{languageName(v['spelling.language'])} (not installed)</option>
+          {/if}
+        </select>
+        <p class="dim hint">You can add other languages later in <strong>Tools → Dictionaries</strong>.</p>
         <div class="unavailable">
-          <label for="w-lang">Spelling language</label>
-          <select id="w-lang" bind:value={v['spelling.language']} disabled>
-            <option value="en_US">English (US)</option>
-          </select>
           <label class="check">
             <input type="checkbox" bind:checked={v['spelling.as_you_type']} disabled />
             Check spelling as you type
           </label>
         </div>
-        <p class="dim hint">Not available yet: spell checking comes in a later version.</p>
+        <p class="dim hint">Not available yet. For now, check a book with <strong>Tools → Check Spelling</strong> (F7).</p>
         <fieldset>
           <legend>Formatting marks</legend>
           <p class="dim hint first">Scenes are kept as Markdown, where <code>**two stars**</code> make text bold.</p>

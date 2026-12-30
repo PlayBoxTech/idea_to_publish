@@ -16,6 +16,8 @@ type Result struct {
 	Nodes  []*store.NewNode
 	Images []store.Image
 	Summary
+	IndexFiles []string // see Document
+	Index      string
 }
 
 // Summary says what an import will make, for the author to check first.
@@ -42,8 +44,9 @@ const (
 	roleNone = iota
 	rolePart
 	roleChapter
-	roleScene // a heading below chapter level starts a titled scene
-	roleTitle // the book's title, not part of the text
+	roleScene       // a heading below chapter level starts a titled scene
+	roleTitle       // the book's title, not part of the text
+	roleLoneChapter // a chapter outside the part before it (only readers say so)
 )
 
 // Build turns a document into parts, chapters and scenes:
@@ -61,7 +64,8 @@ func Build(doc *Document) *Result {
 	blocks := findTextHeadings(doc.Blocks)
 	roles := headingRoles(blocks)
 
-	res := &Result{Title: strings.TrimSpace(doc.Title), Author: strings.TrimSpace(doc.Author)}
+	res := &Result{Title: strings.TrimSpace(doc.Title), Author: strings.TrimSpace(doc.Author),
+		IndexFiles: doc.IndexFiles, Index: doc.Index}
 	b := &builder{doc: doc, res: res, imageNames: map[string]string{}, usedNames: map[string]bool{}}
 
 	seenHeading := false // a heading other than the title
@@ -83,6 +87,10 @@ func Build(doc *Document) *Result {
 			switch roles[i] {
 			case rolePart:
 				b.startPart(text)
+			case roleLoneChapter:
+				b.endChapter()
+				b.part = nil
+				b.startChapter(text)
 			case roleChapter:
 				b.startChapter(text)
 			default:
@@ -189,6 +197,15 @@ func findTextHeadings(blocks []Block) []Block {
 // headingRoles decides what each heading is (see Build).
 func headingRoles(blocks []Block) map[int]int {
 	roles := map[int]int{}
+	// The reader knows (files and folders of a vault): nothing to work out.
+	for i, bl := range blocks {
+		if bl.Kind == Heading && bl.Role != roleNone {
+			roles[i] = bl.Role
+		}
+	}
+	if len(roles) > 0 {
+		return roles
+	}
 	// A heading in the Title style before everything else is the book's
 	// title, whatever its level (novelWriter's DOCX export writes the title
 	// at the chapters' level).

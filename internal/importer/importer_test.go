@@ -224,7 +224,7 @@ func TestReadRefusesOtherFiles(t *testing.T) {
 }
 
 func TestDialogExtensions(t *testing.T) {
-	same(t, "all", DialogExtensions(""), []string{".docx", ".odt", ".doc"})
+	same(t, "all", DialogExtensions(""), []string{".docx", ".odt", ".md", ".markdown", ".doc"})
 	same(t, "odt", DialogExtensions("odt"), []string{".odt"})
 	same(t, "docx", DialogExtensions("docx"), []string{".docx", ".doc"})
 }

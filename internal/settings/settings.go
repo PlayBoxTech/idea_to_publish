@@ -20,6 +20,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"ideatopress/internal/dictionary"
 )
 
 // Option types.
@@ -47,9 +49,6 @@ const (
 // Themes are the choices for appearance.theme.
 var Themes = []string{"system", "light", "dark"}
 
-// SpellingLanguages are the dictionaries the app has (more later).
-var SpellingLanguages = []string{"en_US"}
-
 // RevisionAges are the choices for revisions.auto_delete: scene versions
 // older than this are deleted when a book is opened (each scene's newest
 // version is always kept).
@@ -64,10 +63,11 @@ type Option struct {
 	Name    string
 	Type    string
 	Default any
-	Allowed []string // for a string option: the only values it may take (none = any)
-	Min     int      // for an int option: the smallest value allowed
-	Max     int      // for an int option: the largest value allowed
-	Book    bool     // a book can override it (Book Options)
+	Allowed []string          // for a string option: the only values it may take (none = any)
+	Valid   func(string) bool // for a string option: whether a value will do (nil = any)
+	Min     int               // for an int option: the smallest value allowed
+	Max     int               // for an int option: the largest value allowed
+	Book    bool              // a book can override it (Book Options)
 }
 
 // Known lists every option, with its type and default.
@@ -88,9 +88,10 @@ var Known = []Option{
 	{Name: RevisionsAutoDelete, Type: TypeString, Default: "never", Allowed: RevisionAges, Book: true},
 	// Where New Book and Open start ("" = wherever the system dialog does).
 	{Name: BooksFolder, Type: TypeString, Default: ""},
-	// The spell checker's language (asked in the first-run wizard; the spell
-	// checker is not built yet).
-	{Name: SpellingLanguage, Type: TypeString, Default: "en_US", Allowed: SpellingLanguages},
+	// The spell checker's language: US English, or one downloaded in Tools >
+	// Dictionaries. Any language code will do, installed or not: Check
+	// Spelling offers to get a missing one rather than use another.
+	{Name: SpellingLanguage, Type: TypeString, Default: dictionary.BuiltIn, Valid: dictionary.ValidCode, Book: true},
 	// Light or dark: follow the system, or always one of them.
 	{Name: Theme, Type: TypeString, Default: "system", Allowed: Themes},
 }
@@ -117,6 +118,9 @@ func (o Option) fits(v any) (any, bool) {
 		s, ok := v.(string)
 		s = strings.TrimSpace(s)
 		if ok && len(o.Allowed) > 0 && !slices.Contains(o.Allowed, s) {
+			return nil, false
+		}
+		if ok && o.Valid != nil && !o.Valid(s) {
 			return nil, false
 		}
 		return s, ok
