@@ -1,5 +1,8 @@
 build/bin
 node_modules
+# Each computer keeps its own: Wails compares it with package.json to know when
+# to run npm install. In git, a pull updated both and the install was skipped.
+frontend/package.json.md5
 frontend/dist/*
 !frontend/dist/.keep
 

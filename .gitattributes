@@ -1,5 +1,5 @@
 # Keep LF line endings in the repository and in every checkout, on Windows too.
-# Wails writes its generated files (frontend/wailsjs, go.mod, package.json.md5)
+# Wails writes its generated files (frontend/wailsjs, go.mod)
 # with LF, so CRLF checkouts showed them as changed after every build.
 * text=auto eol=lf
 
